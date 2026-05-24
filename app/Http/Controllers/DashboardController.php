@@ -59,6 +59,11 @@ class DashboardController extends Controller
                                     \App\Models\PawnPayment::whereHas('pawn', $pawnFilter)->sum('amount') + 
                                     Pawn::whereIn('status', ['redeemed', 'Redeemed', 'REDEEMED'])->where($pawnFilter)->sum('total_amount'),
             'total_sales_due' => Sale::where($saleFilter)->sum('due_amount'),
+            'total_principal_paid' => \App\Models\PawnPayment::where('payment_type', 'principal')
+                                    ->when($startDate && $endDate, function($q) use ($startDate, $endDate) {
+                                        return $q->whereBetween('payment_date', [$startDate, $endDate]);
+                                    })
+                                    ->sum('amount'),
             
             'active_pawns' => Pawn::whereIn('status', ['active', 'Active', 'ACTIVE'])->count(),
             'redeemed_pawns' => Pawn::whereIn('status', ['redeemed', 'Redeemed', 'REDEEMED', 'REDEEM', 'Redeem'])->where($pawnFilter)->count(),

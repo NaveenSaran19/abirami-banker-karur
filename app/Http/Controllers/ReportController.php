@@ -193,9 +193,25 @@ class ReportController extends Controller
             ->filter(fn($item) => $item->months_due >= $threshold)
             ->sortByDesc('months_due');
 
+        $page = $request->get('page', 1);
+        $perPage = 15;
+        $sliced = $allDues->slice(($page - 1) * $perPage, $perPage);
+        $paginatedDues = new \Illuminate\Pagination\LengthAwarePaginator(
+            $sliced->values(),
+            $allDues->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
+        $totalDueAmount = $allDues->sum('total_due_amount');
+        $totalCount = $allDues->count();
+
         return view('admin.reports.due_analysis', [
-            'pawns' => $allDues,
-            'threshold' => $threshold
+            'pawns' => $paginatedDues,
+            'threshold' => $threshold,
+            'total_due_amount' => $totalDueAmount,
+            'total_count' => $totalCount
         ]);
     }
 }

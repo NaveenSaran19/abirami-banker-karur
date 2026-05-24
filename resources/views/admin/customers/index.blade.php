@@ -70,11 +70,18 @@
                 </div>
                 
                 <div class="ms-md-auto d-flex flex-wrap align-items-center gap-2">
-                    <!-- Instant Search -->
-                    <div class="input-group input-group-sm rounded-pill overflow-hidden border border-light shadow-sm" style="width: 280px;">
-                        <span class="input-group-text bg-light border-0 ps-3"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
-                        <input type="text" id="instaSearch" class="form-control bg-light border-0 py-2 x-small" placeholder="தேடுக (Search registry...)">
-                    </div>
+                    <!-- Registry Search -->
+                    <form action="{{ route('admin.customers.index') }}" method="GET" class="d-flex align-items-center mb-0">
+                        <div class="input-group input-group-sm rounded-pill overflow-hidden border border-light shadow-sm" style="width: 280px;">
+                            <span class="input-group-text bg-light border-0 ps-3"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                            <input type="text" name="search" class="form-control bg-light border-0 py-2 x-small" placeholder="தேடுக (Search registry...)" value="{{ $search ?? '' }}">
+                            @if(!empty($search))
+                                <a href="{{ route('admin.customers.index') }}" class="input-group-text bg-light border-0 pe-3 text-muted" title="Clear Search">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </a>
+                            @endif
+                        </div>
+                    </form>
 
                     <!-- Export Utility -->
                     <div class="dropdown">
@@ -125,10 +132,30 @@
                             </td>
                             <td>
                                 @if($customer->kyc_no)
-                                    <span class="badge bg-success-subtle text-success rounded-pill px-3 fw-bold" style="font-size: 10px;">{{ $customer->kyc_type }} Verified</span>
+                                    <span class="badge bg-success-subtle text-success rounded-pill px-3 fw-bold edit-customer cursor-pointer" 
+                                        style="font-size: 10px; cursor: pointer;"
+                                        data-id="{{ $customer->id }}" 
+                                        data-name="{{ $customer->name }}" 
+                                        data-mobile="{{ $customer->phone }}" 
+                                        data-kyc-type="{{ $customer->kyc_type }}" 
+                                        data-kyc-no="{{ $customer->kyc_no }}" 
+                                        data-address="{{ $customer->address }}"
+                                        title="Edit KYC Profile">
+                                        {{ $customer->kyc_type }} Verified
+                                    </span>
                                     <div class="x-small text-muted mt-1 font-monospace" style="font-size: 9px;">{{ $customer->kyc_no }}</div>
                                 @else
-                                    <span class="badge bg-danger-subtle text-danger rounded-pill px-3 fw-bold" style="font-size: 10px;">Pending KYC</span>
+                                    <span class="badge bg-danger-subtle text-danger rounded-pill px-3 fw-bold edit-customer cursor-pointer" 
+                                        style="font-size: 10px; cursor: pointer;"
+                                        data-id="{{ $customer->id }}" 
+                                        data-name="{{ $customer->name }}" 
+                                        data-mobile="{{ $customer->phone }}" 
+                                        data-kyc-type="{{ $customer->kyc_type }}" 
+                                        data-kyc-no="{{ $customer->kyc_no }}" 
+                                        data-address="{{ $customer->address }}"
+                                        title="Add KYC Profile">
+                                        Pending KYC
+                                    </span>
                                 @endif
                             </td>
                             <td>
@@ -186,16 +213,13 @@
                         @endforelse
                     </tbody>
                 </table>
-            </div>
         </div>
-    </div>
-</div>
-
-    <div class="card-footer bg-white border-0 py-4 px-4 border-top">
-        <div class="d-flex justify-content-between align-items-center">
-            <div class="text-muted small">Showing <span class="fw-bold">{{ $customers->firstItem() ?? 0 }}</span> to <span class="fw-bold">{{ $customers->lastItem() ?? 0 }}</span> of <span class="fw-bold">{{ $customers->total() }}</span> Customers</div>
-            <div>
-                {{ $customers->links() }}
+        <div class="card-footer bg-white border-0 py-4 px-4 border-top">
+            <div class="d-flex justify-content-between align-items-center">
+                <div class="text-muted small">Showing <span class="fw-bold">{{ $customers->firstItem() ?? 0 }}</span> to <span class="fw-bold">{{ $customers->lastItem() ?? 0 }}</span> of <span class="fw-bold">{{ $customers->total() }}</span> Customers</div>
+                <div>
+                    {{ $customers->links() }}
+                </div>
             </div>
         </div>
     </div>
@@ -250,10 +274,12 @@
                         <div class="col-12">
                             <label class="form-label small fw-bold text-muted text-uppercase">Full Name</label>
                             <input type="text" class="form-control bg-light border-0 py-2 rounded-3" id="modal_name" name="name" required placeholder="Enter customer full name">
+                            <div class="invalid-feedback x-small">Please enter customer full name.</div>
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-bold text-muted text-uppercase">Mobile Number</label>
                             <input type="tel" class="form-control bg-light border-0 py-2 rounded-3" id="modal_phone" name="phone" required placeholder="Enter 10-digit mobile number" maxlength="10" pattern="[0-9]{10}">
+                            <div class="invalid-feedback x-small">Please enter a valid 10-digit mobile number.</div>
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold text-muted text-uppercase">KYC Type</label>
@@ -267,6 +293,7 @@
                         <div class="col-6">
                             <label class="form-label small fw-bold text-muted text-uppercase">KYC Number</label>
                             <input type="text" class="form-control bg-light border-0 py-2 rounded-3" id="modal_kyc_no" name="kyc_no" placeholder="Enter KYC number">
+                            <div class="invalid-feedback x-small" id="kycFeedback">Please enter a valid ID format.</div>
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-bold text-muted text-uppercase">Full Address</label>
@@ -309,6 +336,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const saveBtn = document.getElementById('saveModalCustomer');
 
     saveBtn.addEventListener('click', function(e) {
+        customerForm.classList.add('was-validated');
         if (!customerForm.checkValidity()) {
             customerForm.reportValidity();
             return;
@@ -353,11 +381,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Reset form when modal opens for new customer
     modalEl.addEventListener('show.bs.modal', function(event) {
+        customerForm.classList.remove('was-validated');
         const button = event.relatedTarget;
         if (button && button.getAttribute('data-bs-target') === '#newCustomerModal' && !button.classList.contains('edit-customer')) {
             customerForm.reset();
             document.getElementById('modal_id').value = '';
             document.getElementById('newCustomerModalLabel').textContent = 'New Customer Profile';
+            updateKycValidation();
         }
     });
 
@@ -366,18 +396,20 @@ document.addEventListener('DOMContentLoaded', function() {
     const kycNumberInput = document.getElementById('modal_kyc_no');
 
     const kycPatterns = {
-        'Aadhar': { pattern: '^[2-9]{1}[0-9]{3}[0-9]{4}[0-9]{4}$', placeholder: '12-digit Number' },
-        'PAN': { pattern: '^[A-Z]{5}[0-9]{4}[A-Z]{1}$', placeholder: 'ABCDE1234F' },
-        'VoterID': { pattern: '^[A-Z]{3}[0-9]{7}$', placeholder: 'ABC1234567' },
-        'DrivingLicense': { pattern: '.*', placeholder: 'Enter DL number' }
+        'Aadhar': { pattern: '^[0-9]{4}[ -]?[0-9]{4}[ -]?[0-9]{4}$', placeholder: '12-digit Number', hint: '12 digits (Ex: 1234 5678 9012)' },
+        'PAN': { pattern: '^[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}$', placeholder: 'ABCDE1234F', hint: 'Format: ABCDE1234F' },
+        'VoterID': { pattern: '^[A-Za-z]{3}[0-9]{7}$', placeholder: 'ABC1234567', hint: 'Format: ABC1234567' },
+        'DrivingLicense': { pattern: '.*', placeholder: 'Enter DL number', hint: 'Enter valid DL number' }
     };
 
     function updateKycValidation() {
         const type = kycTypeSelect.value;
-        const config = kycPatterns[type] || { pattern: '.*', placeholder: 'Enter number' };
+        const config = kycPatterns[type] || { pattern: '.*', placeholder: 'Enter number', hint: 'Please enter a valid format' };
         
         kycNumberInput.setAttribute('pattern', config.pattern);
         kycNumberInput.setAttribute('placeholder', config.placeholder);
+        const feedback = document.getElementById('kycFeedback');
+        if (feedback) feedback.textContent = config.hint;
     }
 
     kycTypeSelect.addEventListener('change', updateKycValidation);
@@ -464,37 +496,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // --- Insta Search Logic ---
-    const instaSearch = document.getElementById('instaSearch');
-    if (instaSearch) {
-        instaSearch.addEventListener('input', function() {
-            const term = this.value.toLowerCase();
-            const rows = Array.from(customerTableBody.querySelectorAll('tr:not(.no-results)'));
-            
-            rows.forEach(row => {
-                const text = row.textContent.toLowerCase();
-                row.style.display = text.includes(term) ? '' : 'none';
-            });
-            
-            // Show no results message if needed
-            const visibleRows = rows.filter(r => r.style.display !== 'none');
-            const noResultsRow = customerTableBody.querySelector('.no-results-row');
-            
-            if (visibleRows.length === 0) {
-                if (!noResultsRow) {
-                    const tr = document.createElement('tr');
-                    tr.className = 'no-results-row';
-                    tr.innerHTML = `<td colspan="7" class="text-center py-5 text-muted">
-                        <i class="fa-solid fa-search-minus fs-1 d-block mb-3 opacity-25"></i>
-                        No matches found for "${this.value}"
-                    </td>`;
-                    customerTableBody.appendChild(tr);
-                }
-            } else if (noResultsRow) {
-                noResultsRow.remove();
-            }
-        });
-    }
+
 
     // Auto-open modal if 'open_modal' parameter is present
     const urlParams = new URLSearchParams(window.location.search);

@@ -41,7 +41,7 @@
             </div>
 
             <ul class="list-unstyled components">
-                <div class="sidebar-label">Main Navigation</div>
+                <li class="sidebar-label">Main Navigation</li>
                 <li class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
                     <a href="{{ route('admin.dashboard') }}">
                         <i class="fa-solid fa-house-chimney-window text-blue"></i> 
@@ -49,7 +49,7 @@
                     </a>
                 </li>
                 
-                <div class="sidebar-label">Operations</div>
+                <li class="sidebar-label">Operations</li>
                 <li class="{{ request()->routeIs('admin.pawn.create') ? 'active' : '' }}">
                     <a href="{{ route('admin.pawn.create') }}">
                         <i class="fa-solid fa-vault text-amber"></i> 
@@ -69,7 +69,7 @@
                     </a>
                 </li>
 
-                <div class="sidebar-label">Analytics & Insights</div>
+                <li class="sidebar-label">Analytics & Insights</li>
                 <li class="{{ request()->routeIs('admin.reports.due_analysis') ? 'active' : '' }}">
                     <a href="{{ route('admin.reports.due_analysis') }}">
                         <i class="fa-solid fa-chart-pie text-violet"></i> 
@@ -105,7 +105,7 @@
                     </ul>
                 </li>
 
-                <div class="sidebar-label">System</div>
+                <li class="sidebar-label">System</li>
                 <li class="{{ request()->routeIs('admin.customers.index') ? 'active' : '' }}">
                     <a href="{{ route('admin.customers.index') }}">
                         <i class="fa-solid fa-id-card-clip text-slate"></i> 
@@ -208,10 +208,45 @@
             </nav>
 
             <div class="main-content">
+                @if(session('success'))
+                    <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm rounded-4 mb-4" role="alert" style="background: linear-gradient(135deg, #059669 0%, #10b981 100%); color: white;">
+                        <i class="fa-solid fa-circle-check me-2"></i>
+                        {{ session('success') }}
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+                @if(session('error'))
+                    <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-4 mb-4" role="alert" style="background: linear-gradient(135deg, #dc3545 0%, #f44336 100%); color: white;">
+                        <i class="fa-solid fa-circle-exclamation me-2"></i>
+                        {{ session('error') }}
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
                 @yield('content')
             </div>
         </div>
     </div>
+    <!-- Mobile Bottom Navbar -->
+    <nav class="mobile-bottom-nav d-xl-none fixed-bottom bg-white border-top shadow-lg pb-safe">
+        <div class="d-flex justify-content-around align-items-center py-2">
+            <a href="{{ route('admin.dashboard') }}" class="text-center text-decoration-none {{ request()->routeIs('admin.dashboard') ? 'text-primary' : 'text-muted' }}">
+                <i class="fa-solid fa-house-chimney-window fs-5 d-block mb-1"></i>
+                <span style="font-size: 10px;" class="fw-bold d-block text-uppercase">Home</span>
+            </a>
+            <a href="{{ route('admin.pawn.create') }}" class="text-center text-decoration-none {{ request()->routeIs('admin.pawn.create') ? 'text-amber' : 'text-muted' }}">
+                <i class="fa-solid fa-vault fs-5 d-block mb-1"></i>
+                <span style="font-size: 10px;" class="fw-bold d-block text-uppercase">Pawn</span>
+            </a>
+            <a href="{{ route('admin.pawn.redemption') }}" class="text-center text-decoration-none {{ request()->routeIs('admin.pawn.redemption') ? 'text-emerald' : 'text-muted' }}">
+                <i class="fa-solid fa-hand-holding-hand fs-5 d-block mb-1"></i>
+                <span style="font-size: 10px;" class="fw-bold d-block text-uppercase">Redeem</span>
+            </a>
+            <a href="{{ route('admin.sales.index') }}" class="text-center text-decoration-none {{ request()->routeIs('admin.sales.index') ? 'text-indigo' : 'text-muted' }}">
+                <i class="fa-solid fa-cart-shopping fs-5 d-block mb-1"></i>
+                <span style="font-size: 10px;" class="fw-bold d-block text-uppercase">Sales</span>
+            </a>
+        </div>
+    </nav>
     
     <!-- Mobile Sidebar Overlay -->
     <div class="sidebar-overlay d-print-none" id="sidebarOverlay"></div>

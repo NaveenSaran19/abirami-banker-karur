@@ -229,19 +229,21 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">
-                <form id="newCustomerForm">
+                <form id="newCustomerForm" novalidate>
                     <div class="row g-3">
                         <div class="col-12">
                             <label class="form-label small fw-bold text-muted text-uppercase">Full Name</label>
-                            <input type="text" class="form-control bg-light border-0 py-2 rounded-3" id="modal_name" required placeholder="Enter customer full name">
+                            <input type="text" class="form-control bg-light border-0 py-2 rounded-3" id="modal_name" name="name" required placeholder="Enter customer full name">
+                            <div class="invalid-feedback x-small">Please enter customer full name.</div>
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-bold text-muted text-uppercase">Mobile Number</label>
-                            <input type="tel" class="form-control bg-light border-0 py-2 rounded-3" id="modal_phone" required placeholder="Enter 10-digit mobile number" maxlength="10" pattern="[0-9]{10}">
+                            <input type="tel" class="form-control bg-light border-0 py-2 rounded-3" id="modal_phone" name="phone" required placeholder="Enter 10-digit mobile number" maxlength="10" pattern="[0-9]{10}">
+                            <div class="invalid-feedback x-small">Please enter a valid 10-digit mobile number.</div>
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold text-muted text-uppercase">KYC Type</label>
-                            <select class="form-select bg-light border-0 py-2 rounded-3" id="modal_kyc_type">
+                            <select class="form-select bg-light border-0 py-2 rounded-3" id="modal_kyc_type" name="kyc_type">
                                 <option value="Aadhar" selected>Aadhar Card</option>
                                 <option value="PAN">PAN Card</option>
                                 <option value="VoterID">Voter ID</option>
@@ -250,12 +252,12 @@
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-bold text-muted text-uppercase">KYC Number</label>
-                            <input type="text" class="form-control bg-light border-0 py-2 rounded-3" id="modal_kyc_no" placeholder="Enter KYC number">
+                            <input type="text" class="form-control bg-light border-0 py-2 rounded-3" id="modal_kyc_no" name="kyc_no" placeholder="Enter KYC number">
                             <div class="invalid-feedback x-small" id="kycFeedback">Please enter a valid ID format.</div>
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-bold text-muted text-uppercase">Full Address</label>
-                            <textarea class="form-control bg-light border-0 py-2 rounded-3" id="modal_address" rows="3" placeholder="Enter residential address"></textarea>
+                            <textarea class="form-control bg-light border-0 py-2 rounded-3" id="modal_address" name="address" rows="3" placeholder="Enter residential address"></textarea>
                         </div>
                     </div>
                 </form>
@@ -299,7 +301,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (query.length > 0) {
             resultsMenu.style.display = 'block';
-            options.forEach(opt => {
+            const currentOptions = resultsMenu.querySelectorAll('.customer-option');
+            currentOptions.forEach(opt => {
                 const name = opt.dataset.name.toLowerCase();
                 const phone = opt.dataset.phone.toLowerCase();
                 if (name.includes(query) || phone.includes(query)) {
@@ -596,9 +599,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const kycFeedback = document.getElementById('kycFeedback');
 
     const kycPatterns = {
-        'Aadhar': { pattern: '^[2-9]{1}[0-9]{3}[0-9]{4}[0-9]{4}$', placeholder: '12-digit Number', hint: '12 digits (Ex: 1234 5678 9012)' },
-        'PAN': { pattern: '^[A-Z]{5}[0-9]{4}[A-Z]{1}$', placeholder: 'ABCDE1234F', hint: 'Format: ABCDE1234F' },
-        'VoterID': { pattern: '^[A-Z]{3}[0-9]{7}$', placeholder: 'ABC1234567', hint: 'Format: ABC1234567' },
+        'Aadhar': { pattern: '^[0-9]{4}[ -]?[0-9]{4}[ -]?[0-9]{4}$', placeholder: '12-digit Number', hint: '12 digits (Ex: 1234 5678 9012)' },
+        'PAN': { pattern: '^[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}$', placeholder: 'ABCDE1234F', hint: 'Format: ABCDE1234F' },
+        'VoterID': { pattern: '^[A-Za-z]{3}[0-9]{7}$', placeholder: 'ABC1234567', hint: 'Format: ABC1234567' },
         'DrivingLicense': { pattern: '.*', placeholder: 'Enter DL number', hint: 'Enter valid DL number' }
     };
 
@@ -614,20 +617,38 @@ document.addEventListener('DOMContentLoaded', function() {
     kycTypeSelect.addEventListener('change', updateKycValidation);
     updateKycValidation(); // Init
 
+    // Reset validation and form states when Customer Modal opens
+    const modalEl = document.getElementById('newCustomerModal');
+    if (modalEl) {
+        modalEl.addEventListener('show.bs.modal', function() {
+            const form = document.getElementById('newCustomerForm');
+            if (form) {
+                form.classList.remove('was-validated');
+                form.reset();
+            }
+            updateKycValidation();
+        });
+    }
+
     document.getElementById('saveModalCustomer').addEventListener('click', function() {
         const btn = this;
         const form = document.getElementById('newCustomerForm');
         
+        form.classList.add('was-validated');
         if (!form.checkValidity()) {
             form.reportValidity();
             return;
         }
 
-        const name = document.getElementById('modal_name').value;
-        const phone = document.getElementById('modal_phone').value;
-        const address = document.getElementById('modal_address').value;
-        const kyc_type = document.getElementById('modal_kyc_type').value;
-        const kyc_no = document.getElementById('modal_kyc_no').value;
+        const formData = new FormData(form);
+        const payload = {};
+        formData.forEach((value, key) => payload[key] = value);
+        
+        const name = payload.name;
+        const phone = payload.phone;
+        const address = payload.address;
+        const kyc_type = payload.kyc_type;
+        const kyc_no = payload.kyc_no;
 
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
@@ -639,7 +660,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 'Accept': 'application/json',
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
             },
-            body: JSON.stringify({ name, phone, address, kyc_type, kyc_no })
+            body: JSON.stringify(payload)
         })
         .then(async response => {
             const data = await response.json();
@@ -684,8 +705,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 resultsMenu.appendChild(newLi);
 
                 // Auto-select the new customer
-                document.getElementById('customerSelect').value = data.customer.id;
+                const hiddenSelect = document.getElementById('customerSelect');
+                hiddenSelect.value = data.customer.id;
                 document.getElementById('customerSearchInput').value = `${name} - ${phone}`;
+                hiddenSelect.dispatchEvent(new Event('change'));
                 
                 // Close modal and reset form
                 const modal = bootstrap.Modal.getInstance(document.getElementById('newCustomerModal'));

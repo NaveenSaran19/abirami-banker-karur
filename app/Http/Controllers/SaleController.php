@@ -140,4 +140,61 @@ class SaleController extends Controller
             return response()->json(['success' => false, 'message' => $e->getMessage()]);
         }
     }
+
+    public function updateTransaction(Request $request, $id)
+    {
+        $type = $request->get('type', 'Sale');
+        try {
+            \DB::beginTransaction();
+            if ($type === 'Pawn') {
+                $pawn = Pawn::findOrFail($id);
+                $pawn->update([
+                    'pawn_date' => $request->date ?? $pawn->pawn_date,
+                    'total_amount' => $request->amount ?? $pawn->total_amount,
+                    'status' => $request->status ?? $pawn->status,
+                ]);
+            } else {
+                $sale = Sale::findOrFail($id);
+                $sale->update([
+                    'sale_date' => $request->date ?? $sale->sale_date,
+                    'net_amount' => $request->amount ?? $sale->net_amount,
+                    'paid_amount' => $request->amount ?? $sale->paid_amount,
+                    'payment_status' => $request->status ?? $sale->payment_status,
+                ]);
+            }
+            \DB::commit();
+            return response()->json(['success' => true, 'message' => 'Transaction updated successfully!']);
+        } catch (\Exception $e) {
+            \DB::rollBack();
+            return response()->json(['success' => false, 'message' => $e->getMessage()]);
+        }
+    }
+
+    public function destroy(Request $request, $id)
+    {
+        $type = $request->get('type', 'Sale');
+        try {
+            \DB::beginTransaction();
+            if ($type === 'Pawn') {
+                $pawn = Pawn::findOrFail($id);
+                // Delete associated payments
+                $pawn->payments()->delete();
+                // Delete associated items
+                $pawn->items()->delete();
+                // Delete pawn
+                $pawn->delete();
+            } else {
+                $sale = Sale::findOrFail($id);
+                // Delete associated items
+                $sale->items()->delete();
+                // Delete sale
+                $sale->delete();
+            }
+            \DB::commit();
+            return response()->json(['success' => true, 'message' => 'Transaction deleted successfully!']);
+        } catch (\Exception $e) {
+            \DB::rollBack();
+            return response()->json(['success' => false, 'message' => $e->getMessage()]);
+        }
+    }
 }

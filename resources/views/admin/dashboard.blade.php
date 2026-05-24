@@ -169,8 +169,8 @@
                         <div class="row g-2">
                             <div class="col-6">
                                 <div class="bg-light p-2 rounded-3 border-start border-warning border-3 h-100">
-                                    <span class="x-small text-muted text-uppercase fw-bold d-block" style="font-size: 7px;">Sales Dues</span>
-                                    <span class="fw-bold text-dark small">₹{{ number_format($stats['total_sales_due'], 0) }}</span>
+                                    <span class="x-small text-muted text-uppercase fw-bold d-block" style="font-size: 7px;">அசல் செலுத்துகை (Pay Principal)</span>
+                                    <span class="fw-bold text-dark small">₹{{ number_format($stats['total_principal_paid'], 0) }}</span>
                                 </div>
                             </div>
                             <div class="col-6">

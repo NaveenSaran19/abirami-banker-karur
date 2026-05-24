@@ -18,7 +18,7 @@
                     </div>
                     <div>
                         <h6 class="text-muted small text-uppercase fw-bold mb-1">அதிக அபாயமுள்ள கணக்குகள் <br><small class="opacity-75">High Risk Accounts</small></h6>
-                        <h4 class="fw-bold text-dark mb-0">{{ $pawns->count() }} <span class="fs-6 fw-normal text-muted">({{ $threshold }}+ Months)</span></h4>
+                        <h4 class="fw-bold text-dark mb-0">{{ $total_count ?? $pawns->count() }} <span class="fs-6 fw-normal text-muted">({{ $threshold }}+ Months)</span></h4>
                     </div>
                 </div>
             </div>
@@ -31,7 +31,7 @@
                     </div>
                     <div>
                         <h6 class="text-muted small text-uppercase fw-bold mb-0">மதிப்பிடப்பட்ட நிலுவை வட்டி <br><small class="opacity-75">Estimated Due Interest</small></h6>
-                        <h4 class="fw-bold text-dark mb-0">₹{{ number_format($pawns->sum('total_due_amount'), 2) }}</h4>
+                        <h4 class="fw-bold text-dark mb-0">₹{{ number_format($total_due_amount ?? $pawns->sum('total_due_amount'), 2) }}</h4>
                     </div>
                 </div>
             </div>
@@ -191,6 +191,11 @@
                 </tbody>
             </table>
         </div>
+        @if($pawns instanceof \Illuminate\Pagination\LengthAwarePaginator && $pawns->hasPages())
+        <div class="card-footer bg-white border-0 py-3 px-4 border-top">
+            {{ $pawns->links() }}
+        </div>
+        @endif
     </div>
 </div>
 
@@ -249,7 +254,7 @@
             </div>
             <div class="col-6 p-3 text-center bg-light-subtle">
                 <div class="text-muted small text-uppercase fw-bold">Total Estimated Due</div>
-                <div class="fw-bold text-primary fs-5">₹{{ number_format($pawns->sum('total_due_amount'), 2) }}</div>
+                <div class="fw-bold text-primary fs-5">₹{{ number_format($total_due_amount ?? $pawns->sum('total_due_amount'), 2) }}</div>
             </div>
         </div>
 

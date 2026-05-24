@@ -1,5 +1,15 @@
 @extends('layouts.admin')
 
+@section('styles')
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<style>
+    .flatpickr-input {
+        background-color: transparent !important;
+        cursor: pointer;
+    }
+</style>
+@endsection
+
 @section('title', 'Financial Settlement Control - ' . $customer->name)
 @section('page_title', 'Financial Settlement Control (நிதிக் கட்டுப்பாடு)')
 
@@ -17,76 +27,130 @@
 
 <div class="container-fluid px-0">
     <div class="row g-4">
-        <!-- Sidebar: Summary & Filters -->
-        <div class="col-lg-3 no-print">
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
-                <div class="card-body p-4">
-                    <h6 class="fw-bold text-muted text-uppercase small mb-3">தணிக்கை வடிகட்டிகள் <br><small class="opacity-50">Audit Filters</small></h6>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold">Filter by Product</label>
-                        <select id="pawnProductSearch" class="form-select border-0 bg-light rounded-3 py-2">
-                            <option value="">All Active Items</option>
-                            @php
-                                $uniqueProducts = $pawns->flatMap(fn($p) => $p->items->pluck('product_name'))->unique()->sort();
-                            @endphp
-                            @foreach($uniqueProducts as $name)
-                                <option value="{{ strtolower($name) }}">{{ $name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card border-0 shadow-sm rounded-4 bg-primary text-white mb-4 overflow-hidden position-relative">
-                <div class="card-body p-4 position-relative z-1">
-                    <h6 class="text-white-50 text-uppercase small fw-bold mb-3">தொகுப்பு சுருக்கம் <br><small class="opacity-50">Portfolio Summary</small></h6>
-                    <div class="mb-3">
-                        <label class="d-block small text-white-50">மொத்த தற்போதைய அசல் (Total Current Principal)</label>
-                        <h3 class="fw-bold mb-0">₹{{ number_format($totalPrincipal, 2) }}</h3>
-                    </div>
-                    <div class="mb-0">
-                        <label class="d-block small text-white-50">மீதமுள்ள வட்டி (Remaining Interest Due)</label>
-                        <h2 class="fw-bold mb-0 text-warning">₹{{ number_format($totalRemainingInterest, 2) }}</h2>
-                    </div>
-                </div>
-                <i class="fa-solid fa-indian-rupee-sign position-absolute bottom-0 end-0 me-n2 mb-n2 opacity-10" style="font-size: 4rem;"></i>
-            </div>
-
-            <div class="card border-0 shadow-sm rounded-4">
-                <div class="card-body p-4">
-                    <h6 class="fw-bold text-muted text-uppercase small mb-3">வாடிக்கையாளர் விவரம் <br><small class="opacity-50">Customer Info</small></h6>
-                    <div class="d-flex align-items-center mb-3">
-                        <div class="avatar-sm bg-primary-subtle text-primary rounded-circle p-2 me-3">
-                            <i class="fa-solid fa-user"></i>
-                        </div>
-                        <div>
-                            <div class="fw-bold text-dark">{{ $customer->name }}</div>
-                            <div class="small text-muted">{{ $customer->phone }}</div>
+        <!-- Top Row: Customer Info, Portfolio Summary, Audit Filters (Side-by-Side) -->
+        <div class="col-12 no-print mb-4">
+            <div class="row g-4">
+                <!-- 1. Customer Info -->
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="fw-bold text-muted text-uppercase small mb-0">வாடிக்கையாளர் விவரம் <br><small class="opacity-50">Customer Info</small></h6>
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 fw-bold" id="editKycBtn" style="font-size: 10px;">
+                                    <i class="fa-solid fa-pen-to-square me-1"></i> Edit KYC / Profile
+                                </button>
+                            </div>
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="avatar-sm bg-primary-subtle text-primary rounded-circle p-2 me-3" style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+                                    <i class="fa-solid fa-user"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-bold text-dark fs-5">{{ $customer->name }}</div>
+                                    <div class="small text-muted">{{ $customer->phone }}</div>
+                                </div>
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <i class="fa-solid fa-location-dot me-2 text-danger"></i> {{ $customer->address }}
+                            </div>
+                            <div class="d-flex gap-2 mt-2 pt-2 border-top border-light align-items-center">
+                                <span class="x-small text-muted fw-bold" style="font-size: 10px;">KYC Status:</span>
+                                @if($customer->kyc_no)
+                                    <span class="badge bg-success-subtle text-success rounded-pill px-2 fw-bold font-monospace" style="font-size: 9px;">
+                                        {{ $customer->kyc_type }}: {{ $customer->kyc_no }}
+                                    </span>
+                                @else
+                                    <span class="badge bg-danger-subtle text-danger rounded-pill px-2 fw-bold" style="font-size: 9px;">
+                                        Pending KYC
+                                    </span>
+                                @endif
+                            </div>
                         </div>
                     </div>
-                    <div class="small text-muted">
-                        <i class="fa-solid fa-location-dot me-2"></i> {{ $customer->address }}
+                </div>
+
+                <!-- 2. Portfolio Summary -->
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm rounded-4 bg-primary text-white h-100 overflow-hidden position-relative">
+                        <div class="card-body p-4 position-relative z-1">
+                            <h6 class="text-white-50 text-uppercase small fw-bold mb-3">தொகுப்பு சுருக்கம் <br><small class="opacity-50">Portfolio Summary</small></h6>
+                            <div class="mb-3">
+                                <label class="d-block small text-white-50 mb-1" style="font-size: 11px;">மொத்த தற்போதைய அசல் (Total Current Principal)</label>
+                                <h3 class="fw-bold mb-0" style="font-size: 24px;">₹{{ number_format(round($totalPrincipal), 0) }}</h3>
+                            </div>
+                            <div class="mb-0">
+                                <label class="d-block small text-white-50 mb-1" style="font-size: 11px;">மீதமுள்ள வட்டி (Remaining Interest Due)</label>
+                                <h3 class="fw-bold mb-0 text-warning" style="font-size: 24px;">₹{{ number_format(round($totalRemainingInterest), 0) }}</h3>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-indian-rupee-sign position-absolute bottom-0 end-0 me-n2 mb-n2 opacity-10" style="font-size: 5rem;"></i>
+                    </div>
+                </div>
+
+                <!-- 3. Audit Filters -->
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
+                        <div class="card-body p-4">
+                            <h6 class="fw-bold text-muted text-uppercase small mb-3">தணிக்கை வடிகட்டிகள் <br><small class="opacity-50">Audit Filters</small></h6>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label small fw-bold text-muted mb-1">Status</label>
+                                    <select id="pawnStatusSearch" class="form-select border-0 bg-light rounded-3 py-2 shadow-none">
+                                        <option value="active" selected>Active</option>
+                                        <option value="redeemed">Redeemed</option>
+                                        <option value="all">All</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-bold text-muted mb-1">Product</label>
+                                    <select id="pawnProductSearch" class="form-select border-0 bg-light rounded-3 py-2 shadow-none">
+                                        <option value="">All Items</option>
+                                        @php
+                                            $uniqueProducts = $pawns->flatMap(fn($p) => $p->items->pluck('product_name'))->unique()->sort();
+                                        @endphp
+                                        @foreach($uniqueProducts as $name)
+                                            <option value="{{ strtolower($name) }}">{{ $name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Main Content: Pawn Cards -->
-        <div class="col-lg-9">
+        <!-- Main Content: Full-Width Pawn Cards List -->
+        <div class="col-12">
             <div id="interestContent">
-                @foreach($pawns as $index => $pawn)
+                @forelse($pawns as $index => $pawn)
                 @php
                     $cardAccents = ['primary', 'info', 'success', 'warning', 'danger'];
                     $accent = $cardAccents[$index % count($cardAccents)];
                     $remainingTenure = $pawn->tenure - count($pawn->paid_months);
-                    $remainingInterest = $pawn->monthly_interest * $remainingTenure;
+                    $remainingInterest = $pawn->remaining_interest_custom;
                     $itemNames = $pawn->items->pluck('product_name')->join(', ');
+                    $isRedeemed = strtolower($pawn->status) === 'redeemed';
+                    
+                    $displayRemainingInterest = $isRedeemed ? 0 : $remainingInterest;
+                    $displayRemainingTenure = $isRedeemed ? 0 : $remainingTenure;
+                    
+                    $isTenureComplete = $pawn->months >= $pawn->tenure;
+                    $activePrincipal = $isTenureComplete ? $pawn->compounded_principal : $pawn->principal;
+                    $activeMonthlyInterest = $isTenureComplete ? (($activePrincipal * $pawn->rate) / 100) : $pawn->monthly_interest;
+                    
+                    $displayRemainingPrincipal = $isRedeemed ? 0 : $activePrincipal;
+                    $displayPrincipalCollected = $isRedeemed ? $pawn->original_principal : $pawn->principal_paid;
                 @endphp
                 <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden border-start border-5 border-{{ $accent }} pawn-analysis-card" 
                     data-items="{{ strtolower($itemNames) }}" 
+                    data-status="{{ $isRedeemed ? 'redeemed' : 'active' }}"
                     data-ticket="{{ $pawn->ticket_no }}"
                     data-paid-months="{{ json_encode($pawn->paid_months) }}"
-                    data-monthly-interest="{{ $pawn->monthly_interest }}">
+                    data-monthly-interest="{{ $activeMonthlyInterest }}"
+                    data-monthly-schedule="{{ json_encode($pawn->monthly_schedule) }}"
+                    data-original-principal="{{ $displayRemainingPrincipal }}"
+                    data-principal-paid="{{ $displayPrincipalCollected }}"
+                    data-remaining-interest="{{ $displayRemainingInterest }}">
                     <div class="card-header bg-white border-0 py-3 px-4">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
@@ -110,15 +174,38 @@
                                 <div class="p-3 rounded-4 bg-light h-100 border border-light shadow-xs">
                                     <h6 class="text-muted text-uppercase small fw-bold mb-3">அடகு பொருட்கள் <br><small class="opacity-50">Collateral Items</small></h6>
                                     @foreach($pawn->items as $item)
-                                    <div class="d-flex justify-content-between small border-bottom border-white pb-2 mb-2">
-                                        <span class="fw-bold text-dark">{{ $item->product_name }}</span>
-                                        <span class="text-muted">{{ (int)$item->quantity }} pcs | {{ number_format($item->weight, 3) }}g</span>
+                                    <div class="bg-white rounded-3 p-3 mb-3 border shadow-sm item-detail-card">
+                                        <div class="d-flex justify-content-between align-items-start mb-2">
+                                            <div class="fw-bold text-dark d-flex align-items-center">
+                                                <i class="fa-solid fa-gem text-{{ $accent }} me-2 opacity-75"></i> 
+                                                <span>{{ $item->product_name }}</span>
+                                            </div>
+                                            <span class="badge bg-light text-dark border px-2 py-1">{{ (int)$item->quantity }} pcs</span>
+                                        </div>
+                                        <div class="row g-2 mb-2">
+                                            <div class="col-6">
+                                                <div class="p-2 bg-light rounded-3 text-center">
+                                                    <div class="x-small text-muted text-uppercase fw-bold mb-1" style="font-size: 9px;">Weight</div>
+                                                    <div class="fw-bold text-dark small">{{ number_format($item->weight, 3) }}g</div>
+                                                </div>
+                                            </div>
+                                            <div class="col-6">
+                                                <div class="p-2 bg-light rounded-3 text-center">
+                                                    <div class="x-small text-muted text-uppercase fw-bold mb-1" style="font-size: 9px;">Rate (₹/g)</div>
+                                                    <div class="fw-bold text-dark small">₹{{ number_format($item->rate, 2) }}</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top border-light">
+                                            <span class="text-muted x-small text-uppercase fw-bold">Item Value</span>
+                                            <span class="fw-bold text-primary">₹{{ number_format($item->total, 2) }}</span>
+                                        </div>
                                     </div>
                                     @endforeach
                                     <div class="mt-3 pt-2 border-top border-white">
                                         <div class="d-flex justify-content-between align-items-center">
                                             <span class="small text-muted">அசல் தொகை (Current Principal)</span>
-                                            <span class="fw-bold text-dark">₹{{ number_format($pawn->principal, 2) }}</span>
+                                            <span class="fw-bold text-dark">₹{{ number_format($displayRemainingPrincipal, 2) }}</span>
                                         </div>
                                         <div class="d-flex justify-content-between align-items-center mt-1">
                                             <span class="small text-muted">மாதாந்திர வட்டி (Monthly Interest Rate)</span>
@@ -131,23 +218,44 @@
                             <!-- Payment Stats -->
                             <div class="col-md-3">
                                 @php
-                                    $isRedeemed = strtolower($pawn->status) === 'redeemed';
-                                    $displayRemainingInterest = $isRedeemed ? 0 : $remainingInterest;
-                                    $displayRemainingTenure = $isRedeemed ? 0 : $remainingTenure;
+                                    $principalCollected = max(0, $pawn->original_principal - $pawn->principal);
                                 @endphp
-                                <div class="row g-3">
-                                    <div class="col-12">
-                                        <div class="p-2 px-3 rounded-4 bg-success-subtle border border-success-subtle shadow-sm h-100">
-                                            <div class="x-small text-success text-uppercase fw-bold mb-1" style="font-size: 9px;">வசூலிக்கப்பட்ட வட்டி <br><small>Interest Collected</small></div>
-                                            <div class="h5 fw-bold text-success mb-1">₹{{ number_format($pawn->paid_amount, 2) }}</div>
-                                            <div class="x-small text-success-emphasis opacity-75" style="font-size: 10px;">{{ $isRedeemed ? 'Fully Settled' : count($pawn->paid_months) . ' Months Settled' }}</div>
+                                <div class="d-flex flex-column gap-3">
+                                    <!-- Interest Group Container -->
+                                    <div class="p-3 bg-white rounded-4 border shadow-xs">
+                                        <div class="x-small text-muted text-uppercase fw-extrabold mb-2 pb-1 border-bottom" style="font-size: 8.5px; letter-spacing: 0.5px; font-weight: 800;"><i class="fa-solid fa-percent me-1 text-success"></i>வட்டி விவரம் (Interest Details)</div>
+                                        <div class="d-flex flex-column gap-2">
+                                            <!-- Interest Collected -->
+                                            <div class="p-2 px-3 rounded-3 bg-success-subtle border border-success-subtle shadow-sm">
+                                                <div class="x-small text-success text-uppercase fw-bold mb-1" style="font-size: 9px; line-height: 1.1; font-weight: 700;">வசூலிக்கப்பட்ட வட்டி <br><small style="font-size: 7.8px; font-weight: 700;">Interest Collected</small></div>
+                                                <div class="fw-bold text-success mb-1" style="font-size: 16px; font-weight: 800;">₹{{ number_format(round($pawn->paid_amount), 0) }}</div>
+                                                <div class="x-small text-success-emphasis animate__animated animate__fadeIn" style="font-size: 8.5px; font-weight: 700;">{{ count($pawn->paid_months) }} Months Settled</div>
+                                            </div>
+                                            <!-- Remaining Interest -->
+                                            <div class="p-2 px-3 rounded-3 bg-{{ ($remainingInterest > 0 && !$isRedeemed) ? 'danger' : 'light' }}-subtle border border-{{ ($remainingInterest > 0 && !$isRedeemed) ? 'danger' : 'light' }}-subtle shadow-sm">
+                                                <div class="x-small text-{{ ($remainingInterest > 0 && !$isRedeemed) ? 'danger' : 'muted' }} text-uppercase fw-bold mb-1" style="font-size: 9px; line-height: 1.1; font-weight: 700;">மீதமுள்ள வட்டி <br><small style="font-size: 7.8px; font-weight: 700;">Remaining Interest</small></div>
+                                                <div class="fw-bold text-{{ ($remainingInterest > 0 && !$isRedeemed) ? 'danger' : 'dark' }} mb-1 remaining-interest-box-display animate__animated animate__fadeIn" style="font-size: 16px; font-weight: 800;">₹{{ number_format(round($displayRemainingInterest), 0) }}</div>
+                                                <div class="x-small text-{{ ($remainingInterest > 0 && !$isRedeemed) ? 'danger' : 'muted' }}-emphasis" style="font-size: 8.5px; font-weight: 700;">{{ $displayRemainingTenure }} Months Pending</div>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div class="col-12">
-                                        <div class="p-2 px-3 rounded-4 bg-{{ $remainingInterest > 0 ? 'danger' : 'light' }}-subtle border border-{{ $remainingInterest > 0 ? 'danger' : 'light' }}-subtle shadow-sm h-100">
-                                            <div class="x-small text-{{ $remainingInterest > 0 ? 'danger' : 'muted' }} text-uppercase fw-bold mb-1" style="font-size: 9px;">மீதமுள்ள வட்டி <br><small>Remaining Interest</small></div>
-                                            <div class="h5 fw-bold text-{{ $remainingInterest > 0 ? 'danger' : 'dark' }} mb-1">₹{{ number_format($displayRemainingInterest, 2) }}</div>
-                                            <div class="x-small text-{{ $remainingInterest > 0 ? 'danger' : 'muted' }}-emphasis opacity-75" style="font-size: 10px;">{{ $displayRemainingTenure }} Months Pending</div>
+
+                                    <!-- Principal Group Container -->
+                                    <div class="p-3 bg-white rounded-4 border shadow-xs">
+                                        <div class="x-small text-muted text-uppercase fw-extrabold mb-2 pb-1 border-bottom" style="font-size: 8.5px; letter-spacing: 0.5px; font-weight: 800;"><i class="fa-solid fa-coins me-1 text-warning"></i>அசல் விவரம் (Principal Details)</div>
+                                        <div class="d-flex flex-column gap-2">
+                                            <!-- Principal Collected -->
+                                            <div class="p-2 px-3 rounded-3 bg-info-subtle border border-info-subtle shadow-sm">
+                                                <div class="x-small text-info text-uppercase fw-bold mb-1" style="font-size: 9px; line-height: 1.1; font-weight: 700;">வசூலிக்கப்பட்ட அசல் <br><small style="font-size: 7.8px; font-weight: 700;">Principal Collected</small></div>
+                                                <div class="fw-bold text-info mb-1 principal-collected-display animate__animated animate__fadeIn" style="font-size: 16px; font-weight: 800;">₹{{ number_format($displayPrincipalCollected, 2) }}</div>
+                                                <div class="x-small text-info-emphasis" style="font-size: 8.5px; font-weight: 700;">Paid to Date</div>
+                                            </div>
+                                            <!-- Remaining Principal -->
+                                            <div class="p-2 px-3 rounded-3 bg-{{ $isRedeemed ? 'success' : 'warning' }}-subtle border border-{{ $isRedeemed ? 'success' : 'warning' }}-subtle shadow-sm">
+                                                <div class="x-small text-{{ $isRedeemed ? 'success' : 'warning-emphasis' }} text-uppercase fw-bold mb-1" style="font-size: 9px; line-height: 1.1; font-weight: 700;">மீதமுள்ள அசல் <br><small style="font-size: 7.8px; font-weight: 700;">Remaining Principal</small></div>
+                                                <div class="fw-bold text-{{ $isRedeemed ? 'success' : 'warning-emphasis' }} mb-1 principal-remaining-display animate__animated animate__fadeIn" style="font-size: 16px; font-weight: 800;">₹{{ number_format($displayRemainingPrincipal, 2) }}</div>
+                                                <div class="x-small text-{{ $isRedeemed ? 'success' : 'warning-emphasis' }}" style="font-size: 8.5px; font-weight: 700;">Outstanding Bal</div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -155,8 +263,9 @@
 
                             <!-- Monthly Aduku List -->
                             <div class="col-md-5">
-                                <h6 class="text-muted text-uppercase small fw-bold mb-3">மாதாந்திர அட்டவணை <br><small class="opacity-50">Monthly Schedule (Aduku)</small></h6>
-                                <div class="pawn-schedule overflow-auto pe-2" style="max-height: 250px;">
+                                <div class="p-3 bg-white rounded-4 border shadow-xs h-100 d-flex flex-column">
+                                    <h6 class="text-muted text-uppercase small fw-bold mb-3 pb-1 border-bottom" style="font-size: 11px; letter-spacing: 0.5px;"><i class="fa-solid fa-calendar-days me-1 text-primary"></i>மாதாந்திர அட்டவணை (Monthly Schedule - Aduku)</h6>
+                                    <div class="pawn-schedule overflow-auto pe-2 flex-grow-1" style="max-height: 420px;" data-tenure="{{ $pawn->tenure }}">
                                     @for($i = 1; $i <= $pawn->tenure; $i++)
                                     @php
                                         $isPaid = in_array($i, $pawn->paid_months);
@@ -166,14 +275,19 @@
                                     <div class="p-2 mb-2 rounded-3 border-start border-4 border-{{ $isPaid ? 'success' : ($isOverdue ? 'danger' : $accent) }} shadow-xs bg-white" style="font-size: 11px;">
                                         <div class="d-flex justify-content-between align-items-center">
                                             <div>
-                                            <div class="mb-1 no-print">
-                                                <input type="date" class="form-control form-control-sm border-0 p-0 fw-bold bg-transparent text-dark schedule-date-input" 
-                                                    value="{{ $targetDate->format('Y-m-d') }}" 
-                                                    style="font-size: 12px; width: 105px; cursor: pointer;">
+                                            <div class="mb-1">
+                                                <div class="no-print">
+                                                    <input type="text" class="form-control form-control-sm border-0 p-0 fw-bold bg-transparent text-dark schedule-date-input" 
+                                                        value="{{ $targetDate->format('d/m/Y') }}" 
+                                                        style="font-size: 12px; width: 105px; cursor: pointer;">
+                                                </div>
+                                                <span class="d-none d-print-inline fw-bold text-dark schedule-date-print-label" style="font-size: 11px;">
+                                                    {{ $targetDate->format('d/m/Y') }}
+                                                </span>
                                             </div>
                                                 <div class="d-flex align-items-center gap-2">
                                                     <span class="badge {{ $isPaid ? 'bg-success' : ($isOverdue ? 'bg-danger' : 'bg-light text-muted') }} rounded-pill" style="font-size: 9px;">Month {{ $i }}</span>
-                                                    <span class="fw-bold text-primary">₹{{ number_format($pawn->monthly_interest, 2) }}</span>
+                                                    <span class="fw-bold text-primary schedule-month-interest">₹{{ number_format(round($pawn->monthly_schedule[$i] ?? $pawn->monthly_interest), 0) }}</span>
                                                 </div>
                                             </div>
                                             @if($isPaid || $isRedeemed)
@@ -183,7 +297,7 @@
                                                         <button class="btn btn-link p-0 x-small text-danger undo-month-btn" 
                                                             data-ticket="{{ $pawn->ticket_no }}" 
                                                             data-month="{{ $i }}" 
-                                                            title="Undo Payment">
+                                                            data-item-id="{{ $pawn->items->first()->id }}" title="Undo Payment">
                                                             <i class="fa-solid fa-rotate-left"></i>
                                                         </button>
                                                     @endif
@@ -192,7 +306,8 @@
                                                 <button class="btn btn-{{ $isOverdue ? 'danger' : 'outline-primary' }} btn-xs px-2 py-0 fw-bold rounded-pill pay-month-btn no-print" 
                                                     data-ticket="{{ $pawn->ticket_no }}" 
                                                     data-month="{{ $i }}" 
-                                                    data-amount="{{ $pawn->monthly_interest }}">
+                                                    data-amount="{{ $pawn->monthly_schedule[$i] ?? $pawn->monthly_interest }}" data-item-id="{{ $pawn->items->first()->id }}"
+                                                    @if($isTenureComplete) disabled style="opacity: 0.5; cursor: not-allowed;" @endif>
                                                     {{ $isOverdue ? 'PAY DUE' : 'PAY EARLY' }}
                                                 </button>
                                             @endif
@@ -202,17 +317,144 @@
                                 </div>
                             </div>
                         </div>
+                        </div>
+
+                        <!-- Dedicated Full-Width Settlement Matrix -->
+                        <div class="mb-4">
+                            <div class="p-3 rounded-4 bg-white border border-light shadow-sm pawn-principal-box" data-principal="{{ $displayRemainingPrincipal }}" data-rate="{{ $pawn->rate }}">
+                                <div class="row g-3 align-items-center text-center">
+                                    <!-- Current Principal -->
+                                    <div class="col-md-2 text-md-start border-md-end border-light">
+                                        <span class="x-small text-muted text-uppercase fw-bold d-block mb-1" style="font-size: 8.5px; letter-spacing: 0.5px;">அசல் தொகை (Current Principal)</span>
+                                        <span class="fw-bold text-dark fs-5">₹{{ number_format($displayRemainingPrincipal, 2) }}</span>
+                                    </div>
+                                    
+                                    <!-- Pay Principal Input Box -->
+                                    <div class="col-md-3 border-md-end border-light no-print">
+                                        <span class="x-small text-muted text-uppercase fw-bold d-block mb-1" style="font-size: 8.5px; letter-spacing: 0.5px;">அசல் செலுத்துகை (Pay Principal)</span>
+                                        @if($isRedeemed)
+                                            <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2 fw-bold animate__animated animate__fadeIn" style="font-size: 11px;">
+                                                <i class="fa-solid fa-circle-check me-1"></i> FULLY SETTLED
+                                            </span>
+                                        @else
+                                            <div class="d-flex align-items-center justify-content-center gap-2 mx-auto" style="max-width: 250px;">
+                                                <div class="input-group shadow-xs" style="width: 135px; height: 32px;">
+                                                    <span class="input-group-text bg-light text-muted border-0 fw-bold fs-6 py-0 px-2">₹</span>
+                                                    <input type="number" class="form-control border-0 bg-light text-end fw-bold shadow-none pay-principal-input fs-6 py-0" placeholder="0" value="">
+                                                </div>
+                                                
+                                                <button class="btn btn-success btn-sm rounded-pill fw-bold text-white save-principal-btn shadow-sm flex-shrink-0" 
+                                                    data-ticket="{{ $pawn->ticket_no }}" 
+                                                    data-item-id="{{ $pawn->items->first() ? $pawn->items->first()->id : '' }}" 
+                                                    title="Save Principal Payment"
+                                                    style="display: none; height: 32px; width: 32px; padding: 0; line-height: 32px; text-align: center;">
+                                                    <i class="fa-solid fa-floppy-disk"></i>
+                                                </button>
+                                                
+                                                @if($pawn->principal_paid > 0)
+                                                <button class="btn btn-outline-danger btn-sm rounded-pill fw-bold undo-principal-btn shadow-sm flex-shrink-0" 
+                                                    data-ticket="{{ $pawn->ticket_no }}" 
+                                                    data-item-id="{{ $pawn->items->first() ? $pawn->items->first()->id : '' }}" 
+                                                    title="Undo Last Principal Payment"
+                                                    style="height: 32px; width: 32px; padding: 0; line-height: 32px; text-align: center;">
+                                                    <i class="fa-solid fa-rotate-left"></i>
+                                                </button>
+                                                @endif
+                                            </div>
+                                        @endif
+                                    </div>
+
+                                    <!-- Additional Loan Input Box -->
+                                    <div class="col-md-3 border-md-end border-light no-print">
+                                        <span class="x-small text-muted text-uppercase fw-bold d-block mb-1" style="font-size: 8.5px; letter-spacing: 0.5px;">கூடுதல் கடன் (Additional Loan)</span>
+                                        @if($isRedeemed)
+                                            <span class="badge bg-secondary-subtle text-secondary rounded-pill px-3 py-2 fw-bold" style="font-size: 11px;">
+                                                N/A
+                                            </span>
+                                        @else
+                                            <div class="d-flex align-items-center justify-content-center gap-2 mx-auto" style="max-width: 250px;">
+                                                <div class="input-group shadow-xs" style="width: 135px; height: 32px;">
+                                                    <span class="input-group-text bg-light text-muted border-0 fw-bold fs-6 py-0 px-2">₹</span>
+                                                    <input type="number" class="form-control border-0 bg-light text-end fw-bold shadow-none add-loan-input fs-6 py-0" placeholder="0" value="">
+                                                </div>
+                                                
+                                                <button class="btn btn-primary btn-sm rounded-pill fw-bold text-white save-additional-btn shadow-sm flex-shrink-0" 
+                                                    data-ticket="{{ $pawn->ticket_no }}" 
+                                                    data-item-id="{{ $pawn->items->first() ? $pawn->items->first()->id : '' }}" 
+                                                    title="Save Additional Loan Amount"
+                                                    style="display: none; height: 32px; width: 32px; padding: 0; line-height: 32px; text-align: center;">
+                                                    <i class="fa-solid fa-floppy-disk"></i>
+                                                </button>
+                                                
+                                                @php
+                                                    $hasAdditionalLoan = \App\Models\PawnPayment::where('pawn_id', $pawn->id)
+                                                        ->where('payment_type', 'principal')
+                                                        ->where('notes', 'like', 'Additional Loan / கூடுதல் கடன்%')
+                                                        ->exists();
+                                                @endphp
+                                                @if($hasAdditionalLoan)
+                                                <button class="btn btn-outline-danger btn-sm rounded-pill fw-bold undo-additional-btn shadow-sm flex-shrink-0" 
+                                                    data-ticket="{{ $pawn->ticket_no }}" 
+                                                    data-item-id="{{ $pawn->items->first() ? $pawn->items->first()->id : '' }}" 
+                                                    title="Undo Last Additional Loan"
+                                                    style="height: 32px; width: 32px; padding: 0; line-height: 32px; text-align: center;">
+                                                    <i class="fa-solid fa-rotate-left"></i>
+                                                </button>
+                                                @endif
+                                            </div>
+                                        @endif
+                                    </div>
+                                    
+                                    <!-- Remaining Principal -->
+                                    <div class="col-md-2 border-md-end border-light">
+                                        <span class="x-small text-muted text-uppercase fw-bold d-block mb-1" style="font-size: 8.5px; letter-spacing: 0.5px;">மீதமுள்ள அசல் (Remaining Principal)</span>
+                                        <span class="fw-bold text-success remaining-principal-display fs-5">₹{{ number_format($displayRemainingPrincipal, 2) }}</span>
+                                    </div>
+                                    
+                                    <!-- Monthly Interest Rate -->
+                                    <div class="col-md-2 text-md-end">
+                                        <span class="x-small text-muted text-uppercase fw-bold d-block mb-1" style="font-size: 8.5px; letter-spacing: 0.5px;">மாதாந்திர வட்டி (Monthly Interest Rate)</span>
+                                        <span class="fw-bold text-primary fs-5">{{ $pawn->rate }}% / month</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if($pawn->months >= $pawn->tenure && !$isRedeemed)
+                        <!-- Settlement Summary / தீர்வு சுருக்கம் -->
+                        <div class="mt-3 p-3 bg-light rounded-4 border border-light d-flex flex-wrap align-items-center justify-content-between gap-3 shadow-xs mb-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="avatar-xs bg-primary text-white rounded-circle p-2 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; font-size: 12px; flex-shrink: 0;">
+                                    <i class="fa-solid fa-calculator"></i>
+                                </div>
+                                <div>
+                                    <h6 class="fw-bold text-dark mb-0" style="font-size: 13px !important; font-weight: 800 !important;">Settlement Summary / தீர்வு சுருக்கம்</h6>
+                                    <span class="text-muted" style="font-size: 10px; font-weight: 600;">compounded rollover principal calculation</span>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-4">
+                                <div>
+                                    <div class="small text-muted text-uppercase fw-bold" style="font-size: 9px; letter-spacing: 0.5px; font-weight: 700;">Adaku Principal (அசல்) <small class="text-primary fw-bold">(New Principal)</small></div>
+                                    <div class="fw-bold text-primary fs-5 adaku-new-principal-display" style="font-weight: 800 !important;">₹{{ number_format(round($activePrincipal), 0) }}</div>
+                                </div>
+                                <div>
+                                    <div class="small text-muted text-uppercase fw-bold mb-1" style="font-size: 9px; letter-spacing: 0.5px; font-weight: 700;">Outstanding Interest (வட்டி)</div>
+                                    <div class="fw-bold text-danger fs-5 outstanding-interest-box-display animate__animated animate__fadeIn" style="font-weight: 800 !important;">₹{{ number_format(round($displayRemainingInterest), 0) }}</div>
+                                </div>
+                            </div>
+                        </div>
+                        @endif
 
                         <!-- Card Footer Actions -->
                         <div class="d-flex justify-content-between align-items-center pt-3 border-top no-print">
                             <div class="d-flex gap-4">
                                 <div>
                                     <div class="small text-muted text-uppercase fw-bold" style="font-size: 9px;">மாதாந்திர வட்டி <br><small>Monthly Interest</small></div>
-                                    <div class="fw-bold text-dark">₹{{ number_format($pawn->monthly_interest, 2) }}</div>
+                                    <div class="fw-bold text-dark monthly-interest-display">₹{{ number_format(round($activeMonthlyInterest), 0) }}</div>
                                 </div>
                                 <div>
                                     <div class="small text-muted text-uppercase fw-bold" style="font-size: 9px;">நிலுவைத் தொகை <br><small>Outstanding</small></div>
-                                    <div class="fw-bold text-danger">₹{{ number_format($displayRemainingInterest, 2) }}</div>
+                                    <div class="fw-bold text-{{ $isRedeemed ? 'success' : 'danger' }} outstanding-interest-display">₹{{ number_format(round($displayRemainingInterest), 0) }}</div>
                                 </div>
                             </div>
                             @if(!$isRedeemed)
@@ -225,27 +467,71 @@
                                         $overdueTotal = count($unpaidOverdueMonths) * $pawn->monthly_interest;
                                     @endphp
                                     
-                                    <button class="btn btn-danger btn-xs px-3 py-1 rounded-pill fw-bold overdue-settlement-btn" 
+                                    @php
+                                        $targetItemId = $pawn->items->first() ? $pawn->items->first()->id : '';
+                                    @endphp
+                                    <a href="{{ route('admin.pawn.redemption', ['ticket' => $pawn->ticket_no, 'item_id' => $targetItemId]) }}" class="btn btn-success btn-xs px-3 py-1 rounded-pill fw-bold text-white">
+                                        <i class="fa-solid fa-unlock-keyhole me-1"></i> அடகு மீட்பு (Redeem)
+                                    </a>
+
+                                    <!-- <button class="btn btn-danger btn-xs px-3 py-1 rounded-pill fw-bold overdue-settlement-btn" 
                                         data-ticket="{{ $pawn->ticket_no }}" 
                                         data-manual-months="{{ json_encode(empty($unpaidOverdueMonths) ? [count($pawn->paid_months)+1] : $unpaidOverdueMonths) }}"
-                                        data-base-interest="{{ $pawn->monthly_interest }}">
+                                        data-base-interest="{{ $pawn->monthly_interest }}" data-item-id="{{ $targetItemId }}">
                                         Manual
-                                    </button>
+                                    </button> -->
 
                                     @if(count($unpaidOverdueMonths) > 0)
                                         <button class="btn btn-warning btn-xs px-3 py-1 rounded-pill fw-bold pay-all-due-btn" 
                                             data-ticket="{{ $pawn->ticket_no }}" 
                                             data-months="{{ json_encode($unpaidOverdueMonths) }}" 
-                                            data-amount="{{ $overdueTotal }}">
+                                            data-amount="{{ $overdueTotal }}" data-item-id="{{ $targetItemId }}"
+                                            @if($isTenureComplete) disabled style="opacity: 0.6; cursor: not-allowed;" @endif>
                                             Pay Due (₹{{ number_format($overdueTotal, 0) }})
                                         </button>
                                     @endif
+                                </div>
+                            @else
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-success text-white px-3 py-2 rounded-pill fw-bold shadow-sm animate__animated animate__fadeIn" style="font-size: 11px;">
+                                        <i class="fa-solid fa-lock me-1"></i> REDEEMED / மீட்கப்பட்டது
+                                    </span>
                                 </div>
                             @endif
                         </div>
                     </div>
                 </div>
-                @endforeach
+                @empty
+                <div class="card border-0 shadow-sm rounded-4 text-center py-5 px-4 bg-white mb-4">
+                    <div class="card-body py-5 d-flex flex-column align-items-center">
+                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center mb-4 shadow-sm" style="width: 80px; height: 80px; font-size: 32px;">
+                            <i class="fa-solid fa-calculator"></i>
+                        </div>
+                        <h4 class="fw-bold text-dark mb-1">அடகு விவரம் ஏதுமில்லை</h4>
+                        <h5 class="fw-bold text-muted mb-3" style="font-size: 1.1rem;">No Active Pawns Found</h5>
+                        <p class="text-secondary mb-4 mx-auto" style="max-width: 460px; line-height: 1.6;">
+                            This customer does not have any active pawn transactions in our registry. You can create a new pawn ticket instantly to start managing interest calculations and payments.
+                        </p>
+                        <a href="{{ route('admin.pawn.create', ['customer_id' => $customer->id]) }}" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow-md hover-scale transition-all" style="font-size: 1rem;">
+                            <i class="fa-solid fa-plus me-2"></i> அடகு வரவு / Create New Pawn Entry
+                        </a>
+                    </div>
+                </div>
+                @endforelse
+
+                <!-- Dynamic Filter Empty State -->
+                <div id="noMatchingItems" class="card border-0 shadow-sm rounded-4 text-center py-5 px-4 bg-white mb-4" style="display: none;">
+                    <div class="card-body py-5 d-flex flex-column align-items-center">
+                        <div class="bg-warning bg-opacity-10 text-warning rounded-circle d-flex align-items-center justify-content-center mb-4 shadow-sm" style="width: 80px; height: 80px; font-size: 32px;">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </div>
+                        <h4 class="fw-bold text-dark mb-1">பொருந்தும் தகவல்கள் இல்லை</h4>
+                        <h5 class="fw-bold text-muted mb-3" style="font-size: 1.1rem;">No Matching Products Found</h5>
+                        <p class="text-secondary mb-0 mx-auto" style="max-width: 460px; line-height: 1.6;">
+                            There are no active or redeemed products for this customer that match your search filters. Try selecting a different filter.
+                        </p>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -264,23 +550,213 @@
     }
 </style>
 
+<!-- Edit Customer Modal -->
+<div class="modal fade" id="newCustomerModal" tabindex="-1" aria-labelledby="newCustomerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-primary text-white border-0 py-4 px-4">
+                <div class="d-flex align-items-center">
+                    <div class="bg-white bg-opacity-25 p-2 rounded-3 me-3">
+                        <i class="fa-solid fa-user-pen fs-4"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold" id="newCustomerModalLabel">Edit Profile & KYC</h5>
+                        <p class="mb-0 small text-white-50">Customer ID: #{{ str_pad($customer->id, 5, '0', STR_PAD_LEFT) }}</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="newCustomerForm" novalidate>
+                    <input type="hidden" id="modal_id" name="id" value="{{ $customer->id }}">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label small fw-bold text-muted text-uppercase">Full Name</label>
+                            <input type="text" class="form-control bg-light border-0 py-2 rounded-3" id="modal_name" name="name" required placeholder="Enter customer full name" value="{{ $customer->name }}">
+                            <div class="invalid-feedback x-small">Please enter customer full name.</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold text-muted text-uppercase">Mobile Number</label>
+                            <input type="tel" class="form-control bg-light border-0 py-2 rounded-3" id="modal_phone" name="phone" required placeholder="Enter 10-digit mobile number" maxlength="10" pattern="[0-9]{10}" value="{{ $customer->phone }}">
+                            <div class="invalid-feedback x-small">Please enter a valid 10-digit mobile number.</div>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold text-muted text-uppercase">KYC Type</label>
+                            <select class="form-select bg-light border-0 py-2 rounded-3" id="modal_kyc_type" name="kyc_type">
+                                <option value="Aadhar" {{ $customer->kyc_type == 'Aadhar' ? 'selected' : '' }}>Aadhar Card</option>
+                                <option value="PAN" {{ $customer->kyc_type == 'PAN' ? 'selected' : '' }}>PAN Card</option>
+                                <option value="VoterID" {{ $customer->kyc_type == 'VoterID' ? 'selected' : '' }}>Voter ID</option>
+                                <option value="DrivingLicense" {{ $customer->kyc_type == 'DrivingLicense' ? 'selected' : '' }}>Driving License</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold text-muted text-uppercase">KYC Number</label>
+                            <input type="text" class="form-control bg-light border-0 py-2 rounded-3" id="modal_kyc_no" name="kyc_no" placeholder="Enter KYC number" value="{{ $customer->kyc_no }}">
+                            <div class="invalid-feedback x-small" id="kycFeedback">Please enter a valid ID format.</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-bold text-muted text-uppercase">Full Address</label>
+                            <textarea class="form-control bg-light border-0 py-2 rounded-3" id="modal_address" name="address" rows="3" placeholder="Enter residential address">{{ $customer->address }}</textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-0 p-4 pt-0">
+                <button type="button" class="btn btn-light px-4 fw-bold text-muted border" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary px-4 fw-bold" id="saveModalCustomer">
+                    <i class="fa-solid fa-save me-2"></i> Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @endsection
 
 @section('scripts')
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const productSearch = document.getElementById('pawnProductSearch');
-    const pawnCards = document.querySelectorAll('.pawn-analysis-card');
+    // --- KYC Editing Logic ---
+    const customerForm = document.getElementById('newCustomerForm');
+    const modalEl = document.getElementById('newCustomerModal');
+    const saveBtn = document.getElementById('saveModalCustomer');
+    const editBtn = document.getElementById('editKycBtn');
 
-    if (productSearch) {
-        productSearch.addEventListener('change', function() {
-            const filter = this.value.toLowerCase();
-            pawnCards.forEach(card => {
-                const items = card.dataset.items || '';
-                card.style.display = (!filter || items.includes(filter)) ? 'block' : 'none';
+    if (editBtn) {
+        editBtn.addEventListener('click', function() {
+            new bootstrap.Modal(modalEl).show();
+        });
+    }
+
+    // Reset validation when modal opens
+    if (modalEl) {
+        modalEl.addEventListener('show.bs.modal', function() {
+            if (customerForm) {
+                customerForm.classList.remove('was-validated');
+            }
+            updateKycValidation();
+        });
+    }
+
+    if (saveBtn) {
+        saveBtn.addEventListener('click', function(e) {
+            customerForm.classList.add('was-validated');
+            if (!customerForm.checkValidity()) {
+                customerForm.reportValidity();
+                return;
+            }
+
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+
+            const formData = new FormData(customerForm);
+            const data = {};
+            formData.forEach((value, key) => data[key] = value);
+
+            fetch("{{ route('admin.customers.store') }}", {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(async response => {
+                const result = await response.json();
+                if (response.ok && result.success) {
+                    window.location.reload();
+                } else {
+                    let errorMsg = result.message || 'Error saving customer';
+                    if (result.errors) {
+                        errorMsg = Object.values(result.errors).flat().join('\n');
+                    }
+                    alert(errorMsg);
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = '<i class="fa-solid fa-save me-2"></i> Save Changes';
+                }
+            })
+            .catch(error => {
+                alert('Error: ' + error.message);
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = '<i class="fa-solid fa-save me-2"></i> Save Changes';
             });
         });
     }
+
+    // --- KYC Pattern Logic ---
+    const kycTypeSelect = document.getElementById('modal_kyc_type');
+    const kycNumberInput = document.getElementById('modal_kyc_no');
+
+    const kycPatterns = {
+        'Aadhar': { pattern: '^[0-9]{4}[ -]?[0-9]{4}[ -]?[0-9]{4}$', placeholder: '12-digit Number', hint: '12 digits (Ex: 1234 5678 9012)' },
+        'PAN': { pattern: '^[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}$', placeholder: 'ABCDE1234F', hint: 'Format: ABCDE1234F' },
+        'VoterID': { pattern: '^[A-Za-z]{3}[0-9]{7}$', placeholder: 'ABC1234567', hint: 'Format: ABC1234567' },
+        'DrivingLicense': { pattern: '.*', placeholder: 'Enter DL number', hint: 'Enter valid DL number' }
+    };
+
+    function updateKycValidation() {
+        if (!kycTypeSelect || !kycNumberInput) return;
+        const type = kycTypeSelect.value;
+        const config = kycPatterns[type] || { pattern: '.*', placeholder: 'Enter number', hint: 'Please enter a valid format' };
+        
+        kycNumberInput.setAttribute('pattern', config.pattern);
+        kycNumberInput.setAttribute('placeholder', config.placeholder);
+        
+        const feedback = document.getElementById('kycFeedback');
+        if (feedback) feedback.textContent = config.hint;
+    }
+
+    if (kycTypeSelect) {
+        kycTypeSelect.addEventListener('change', updateKycValidation);
+        updateKycValidation(); // Init
+    }
+
+    const productSearch = document.getElementById('pawnProductSearch');
+    const statusSearch = document.getElementById('pawnStatusSearch');
+    const pawnCards = document.querySelectorAll('.pawn-analysis-card');
+
+    function filterPawnCards() {
+        const productFilter = productSearch ? productSearch.value.toLowerCase() : '';
+        const statusFilter = statusSearch ? statusSearch.value : 'active';
+
+        let visibleCount = 0;
+        pawnCards.forEach(card => {
+            const items = card.dataset.items || '';
+            const status = card.dataset.status || 'active';
+
+            const matchesProduct = !productFilter || items.includes(productFilter);
+            
+            let matchesStatus = false;
+            if (statusFilter === 'all') {
+                matchesStatus = true;
+            } else {
+                matchesStatus = (status === statusFilter);
+            }
+
+            if (matchesProduct && matchesStatus) {
+                card.style.display = 'block';
+                visibleCount++;
+            } else {
+                card.style.display = 'none';
+            }
+        });
+
+        const noMatchDiv = document.getElementById('noMatchingItems');
+        if (noMatchDiv) {
+            noMatchDiv.style.display = (visibleCount === 0 && pawnCards.length > 0) ? 'block' : 'none';
+        }
+    }
+
+    if (productSearch) {
+        productSearch.addEventListener('change', filterPawnCards);
+    }
+    if (statusSearch) {
+        statusSearch.addEventListener('change', filterPawnCards);
+    }
+
+    // Run on initial load to default select active products
+    filterPawnCards();
 
     // Handlers
     document.querySelectorAll('.pay-month-btn').forEach(btn => {
@@ -288,14 +764,20 @@ document.addEventListener('DOMContentLoaded', function() {
             const ticket = this.dataset.ticket;
             const month = parseInt(this.dataset.month);
             const amount = parseFloat(this.dataset.amount);
-            const card = document.querySelector(`.pawn-analysis-card[data-ticket="${ticket}"]`);
+            const itemId = this.dataset.itemId;
+            const card = this.closest('.pawn-analysis-card');
             const items = card ? card.dataset.items : '';
             const paidAlready = JSON.parse(card.dataset.paidMonths || '[]');
             const cumulativeMonths = [...new Set([...paidAlready, month])].sort((a,b) => a-b);
-            const cumulativeAmount = cumulativeMonths.length * parseFloat(card.dataset.monthlyInterest);
+            
+            const monthlySchedule = card ? JSON.parse(card.dataset.monthlySchedule || '{}') : {};
+            let cumulativeAmount = 0;
+            cumulativeMonths.forEach(m => {
+                cumulativeAmount += parseFloat(monthlySchedule[m]) || parseFloat(card.dataset.monthlyInterest) || 0;
+            });
 
             if(confirm(`Record payment of ₹${amount} for Month ${month}?`)) {
-                processPayment(ticket, [month], amount, items, cumulativeMonths, cumulativeAmount);
+                processPayment(ticket, [month], amount, items, cumulativeMonths, cumulativeAmount, itemId);
             }
         });
     });
@@ -305,14 +787,20 @@ document.addEventListener('DOMContentLoaded', function() {
             const ticket = this.dataset.ticket;
             const months = JSON.parse(this.dataset.months || '[]');
             const amount = parseFloat(this.dataset.amount);
-            const card = document.querySelector(`.pawn-analysis-card[data-ticket="${ticket}"]`);
+            const itemId = this.dataset.itemId;
+            const card = this.closest('.pawn-analysis-card');
             const items = card ? card.dataset.items : '';
             const paidAlready = JSON.parse(card.dataset.paidMonths || '[]');
             const cumulativeMonths = [...new Set([...paidAlready, ...months])].sort((a,b) => a-b);
-            const cumulativeAmount = cumulativeMonths.length * parseFloat(card.dataset.monthlyInterest);
+            
+            const monthlySchedule = card ? JSON.parse(card.dataset.monthlySchedule || '{}') : {};
+            let cumulativeAmount = 0;
+            cumulativeMonths.forEach(m => {
+                cumulativeAmount += parseFloat(monthlySchedule[m]) || parseFloat(card.dataset.monthlyInterest) || 0;
+            });
 
             if(confirm(`Record payment of ₹${amount} for ${months.length} months?`)) {
-                processPayment(ticket, months, amount, items, cumulativeMonths, cumulativeAmount);
+                processPayment(ticket, months, amount, items, cumulativeMonths, cumulativeAmount, itemId);
             }
         });
     });
@@ -321,11 +809,12 @@ document.addEventListener('DOMContentLoaded', function() {
         btn.addEventListener('click', function() {
             const ticket = this.dataset.ticket;
             const month = this.dataset.month;
+            const itemId = this.dataset.itemId;
             if(confirm(`Undo payment for Month ${month}?`)) {
                 fetch("{{ route('admin.pawn.undo_interest') }}", {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
-                    body: JSON.stringify({ticket_no: ticket, month_number: month})
+                    body: JSON.stringify({ticket_no: ticket, month_number: month, item_id: itemId})
                 }).then(res => res.json()).then(data => {
                     if(data.success) window.location.reload();
                     else alert(data.message);
@@ -334,11 +823,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    function processPayment(ticket, currentMonths, currentAmount, items, cumulativeMonths, cumulativeAmount) {
+    function processPayment(ticket, currentMonths, currentAmount, items, cumulativeMonths, cumulativeAmount, itemId) {
         fetch("{{ route('admin.pawn.record_interest') }}", {
             method: 'POST',
             headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
-            body: JSON.stringify({ticket_no: ticket, month_number: currentMonths, amount: currentAmount})
+            body: JSON.stringify({ticket_no: ticket, month_number: currentMonths, amount: currentAmount, item_id: itemId})
         })
         .then(res => res.json())
         .then(data => {
@@ -347,17 +836,21 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (tbody) {
                     tbody.innerHTML = '';
                     const today = new Date().toLocaleDateString('en-GB');
-                    const rateVal = (document.querySelector('.extra-interest-input')?.value || '1.5') + '%';
-                    const monthlyBase = cumulativeAmount / cumulativeMonths.length;
+                    const card = document.querySelector(`.pawn-analysis-card[data-ticket="${ticket}"]`);
+                    const rateVal = (card ? card.dataset.rate || '1.5' : '1.5') + '%';
+                    
+                    const monthlySchedule = card ? JSON.parse(card.dataset.monthlySchedule || '{}') : {};
+                    const fallbackInterest = card ? parseFloat(card.dataset.monthlyInterest) : 0;
 
                     cumulativeMonths.forEach(m => {
+                        const monthAmount = parseFloat(monthlySchedule[m]) || fallbackInterest || 0;
                         const tr = document.createElement('tr');
                         tr.innerHTML = `
                             <td class="text-center">Month ${m}</td>
                             <td class="text-center">${today}</td>
-                            <td class="text-end">₹${monthlyBase.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+                            <td class="text-end">₹${monthAmount.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
                             <td class="text-center">${rateVal}</td>
-                            <td class="text-end fw-bold">₹${monthlyBase.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+                            <td class="text-end fw-bold">₹${monthAmount.toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
                             <td class="text-center"><span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 10px;">PAID</span></td>
                         `;
                         tbody.appendChild(tr);
@@ -369,21 +862,27 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.getElementById('printGrandTotal').innerText = `₹${parseFloat(cumulativeAmount).toLocaleString(undefined, {minimumFractionDigits: 2})}`;
                 
                 const lastMonth = cumulativeMonths[cumulativeMonths.length - 1];
-                populateNextDue(lastMonth, cumulativeAmount / cumulativeMonths.length);
+                populateNextDue(ticket, lastMonth);
 
                 setTimeout(() => { window.print(); window.location.reload(); }, 400);
             } else alert(data.message);
         });
     }
 
-    function populateNextDue(lastMonth, baseAmount) {
+    function populateNextDue(ticket, lastMonth) {
         const table = document.getElementById('printNextDueTable');
         if (!table) return;
         table.innerHTML = '';
+        const card = document.querySelector(`.pawn-analysis-card[data-ticket="${ticket}"]`);
+        const monthlySchedule = card ? JSON.parse(card.dataset.monthlySchedule || '{}') : {};
+        const fallbackInterest = card ? parseFloat(card.dataset.monthlyInterest) : 0;
+        
         let d = new Date(); d.setMonth(d.getMonth() + 1);
         for (let i = 1; i <= 2; i++) {
+            const nextM = parseInt(lastMonth) + i;
+            const monthAmount = parseFloat(monthlySchedule[nextM]) || fallbackInterest || 0;
             const row = document.createElement('tr');
-            row.innerHTML = `<td>Month ${parseInt(lastMonth)+i}</td><td>${d.toLocaleDateString('en-GB')}</td><td class="text-end">₹${parseFloat(baseAmount).toLocaleString(undefined, {minimumFractionDigits: 2})}</td><td class="text-center"><span class="badge bg-danger text-white">DUE</span></td>`;
+            row.innerHTML = `<td>Month ${nextM}</td><td>${d.toLocaleDateString('en-GB')}</td><td class="text-end">₹${parseFloat(monthAmount).toLocaleString(undefined, {minimumFractionDigits: 2})}</td><td class="text-center"><span class="badge bg-danger text-white">DUE</span></td>`;
             table.appendChild(row);
             d.setMonth(d.getMonth() + 1);
         }
@@ -393,10 +892,12 @@ document.addEventListener('DOMContentLoaded', function() {
     const overdueModal = overdueModalEl ? new bootstrap.Modal(overdueModalEl) : null;
     const overdueContainer = document.getElementById('overdueScheduleContainer');
     let currentTicket = '';
+    let currentCard = null;
 
     document.querySelectorAll('.overdue-settlement-btn').forEach(btn => {
         btn.addEventListener('click', function() {
             currentTicket = this.dataset.ticket;
+            currentCard = this.closest('.pawn-analysis-card');
             const months = JSON.parse(this.dataset.manualMonths || '[]');
             const base = parseFloat(this.dataset.baseInterest);
             if (overdueContainer) {
@@ -423,15 +924,279 @@ document.addEventListener('DOMContentLoaded', function() {
 
     document.getElementById('confirmOverdueBtn')?.addEventListener('click', function() {
         const total = document.getElementById('grandTotalDisplay').innerText.replace(/[₹,]/g, '');
-        const card = document.querySelector(`.pawn-analysis-card[data-ticket="${currentTicket}"]`);
+        const card = currentCard;
         const items = card ? card.dataset.items : '';
         const m = parseInt(document.querySelector('.m-input')?.value || '1');
         const paidAlready = JSON.parse(card.dataset.paidMonths || '[]');
         const cumulativeMonths = [...new Set([...paidAlready, m])].sort((a,b) => a-b);
         const cumulativeAmount = cumulativeMonths.length * parseFloat(card.dataset.monthlyInterest);
+        const itemId = card ? card.querySelector('.overdue-settlement-btn')?.dataset.itemId : '';
         
-        processPayment(currentTicket, [m], total, items, cumulativeMonths, cumulativeAmount);
+        processPayment(currentTicket, [m], total, items, cumulativeMonths, cumulativeAmount, itemId);
     });
+
+    // --- Dynamic Principal Reduction & Interest Recalculation ---
+    // --- Dynamic Principal Reduction & Interest Recalculation Helper ---
+    function updateCardCalculations(card) {
+        const principalBox = card.querySelector('.pawn-principal-box');
+        const originalPrincipal = parseFloat(principalBox.dataset.principal) || 0;
+        const rate = parseFloat(principalBox.dataset.rate) || 0;
+        
+        const payInput = card.querySelector('.pay-principal-input');
+        const payVal = parseFloat(payInput.value) || 0;
+        
+        const addInput = card.querySelector('.add-loan-input');
+        const addVal = parseFloat(addInput ? addInput.value : 0) || 0;
+        
+        const remainingPrincipal = Math.max(0, originalPrincipal - payVal + addVal);
+        
+        // Show/hide save button for principal payment
+        const saveBtn = card.querySelector('.save-principal-btn');
+        if (saveBtn) {
+            if (payVal > 0) {
+                saveBtn.style.setProperty('display', 'inline-block', 'important');
+            } else {
+                saveBtn.style.setProperty('display', 'none', 'important');
+            }
+        }
+
+        // Show/hide save button for additional loan
+        const saveAddBtn = card.querySelector('.save-additional-btn');
+        if (saveAddBtn) {
+            if (addVal > 0) {
+                saveAddBtn.style.setProperty('display', 'inline-block', 'important');
+            } else {
+                saveAddBtn.style.setProperty('display', 'none', 'important');
+            }
+        }
+        
+        // 1. Update Remaining Principal Displays
+        card.querySelector('.remaining-principal-display').textContent = '₹' + remainingPrincipal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        
+        const principalRemainingDisplay = card.querySelector('.principal-remaining-display');
+        if (principalRemainingDisplay) {
+            principalRemainingDisplay.textContent = '₹' + remainingPrincipal.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
+        // 1.1 Update Principal Collected Display
+        const basePrincipalPaid = parseFloat(card.dataset.principalPaid) || 0;
+        const newCollectedPrincipal = basePrincipalPaid + payVal - addVal;
+        const principalCollectedDisplay = card.querySelector('.principal-collected-display');
+        if (principalCollectedDisplay) {
+            principalCollectedDisplay.textContent = '₹' + Math.max(0, newCollectedPrincipal).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+        
+        // 2. Recalculate Monthly Interest
+        const newMonthlyInterest = (remainingPrincipal * rate) / 100;
+        
+        // 3. Recalculate Outstanding Interest
+        const paidAlreadyCount = JSON.parse(card.dataset.paidMonths || '[]').length;
+        const totalTenure = parseInt(card.querySelector('.pawn-schedule')?.dataset.tenure) || 12;
+        const remainingTenure = Math.max(0, totalTenure - paidAlreadyCount);
+        const calculatedInterest = newMonthlyInterest * remainingTenure;
+        
+        // 4. Update Displays
+        const monthlyInterestDisplay = card.querySelector('.monthly-interest-display');
+        if (monthlyInterestDisplay) {
+            monthlyInterestDisplay.textContent = '₹' + Math.round(newMonthlyInterest).toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 0});
+        }
+        
+        const outstandingDisplay = card.querySelector('.outstanding-interest-display');
+        if (outstandingDisplay) {
+            outstandingDisplay.textContent = '₹' + Math.round(calculatedInterest).toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 0});
+        }
+
+        const remainingInterestBoxDisplay = card.querySelector('.remaining-interest-box-display');
+        if (remainingInterestBoxDisplay) {
+            remainingInterestBoxDisplay.textContent = '₹' + Math.round(calculatedInterest).toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 0});
+        }
+
+        const outstandingInterestBoxDisplay = card.querySelector('.outstanding-interest-box-display');
+        if (outstandingInterestBoxDisplay) {
+            outstandingInterestBoxDisplay.textContent = '₹' + calculatedInterest.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 0});
+        }
+
+        // 5. Update Settlement Summary dynamically (Adaku New Principal = Remaining Principal + Calculated Interest)
+        const adakuNewPrincipal = remainingPrincipal + calculatedInterest;
+        const adakuNewPrincipalDisplay = card.querySelector('.adaku-new-principal-display');
+        if (adakuNewPrincipalDisplay) {
+            adakuNewPrincipalDisplay.textContent = '₹' + adakuNewPrincipal.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 0});
+        }
+    }
+
+    document.querySelectorAll('.pay-principal-input, .add-loan-input').forEach(input => {
+        input.addEventListener('input', function() {
+            const card = this.closest('.pawn-analysis-card');
+            updateCardCalculations(card);
+        });
+    });
+
+    // Initialize Flatpickr on all schedule date inputs with DD/MM/YYYY format
+    flatpickr('.schedule-date-input', {
+        dateFormat: 'd/m/Y',
+        allowInput: true,
+        onChange: function(selectedDates, dateStr, instance) {
+            const printLabel = instance.element.closest('.mb-1').querySelector('.schedule-date-print-label');
+            if (printLabel) {
+                printLabel.textContent = dateStr;
+            }
+        }
+    });
+
+    // --- Save Principal Payment to Database ---
+    document.querySelectorAll('.save-principal-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const card = this.closest('.pawn-analysis-card');
+            const input = card.querySelector('.pay-principal-input');
+            const ticket = this.dataset.ticket;
+            const itemId = this.dataset.itemId;
+            const payVal = parseFloat(input.value) || 0;
+
+            if (payVal <= 0) return;
+
+            if (confirm(`Record principal payment / அசல் செலுத்துகை of ₹${payVal.toLocaleString(undefined, {minimumFractionDigits: 2})} for Loan #${ticket}?`)) {
+                fetch("{{ route('admin.pawn.record_principal') }}", {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
+                    body: JSON.stringify({ticket_no: ticket, amount: payVal, item_id: itemId})
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        window.location.reload();
+                    } else {
+                        alert(data.message);
+                    }
+                })
+                .catch(err => alert('Save failed.'));
+            }
+        });
+    });
+
+    // --- Save Additional Loan to Database ---
+    document.querySelectorAll('.save-additional-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const card = this.closest('.pawn-analysis-card');
+            const input = card.querySelector('.add-loan-input');
+            const ticket = this.dataset.ticket;
+            const itemId = this.dataset.itemId;
+            const addVal = parseFloat(input.value) || 0;
+
+            if (addVal <= 0) return;
+
+            if (confirm(`Record additional loan / கூடுதல் கடன் of ₹${addVal.toLocaleString(undefined, {minimumFractionDigits: 2})} for Loan #${ticket}?`)) {
+                fetch("{{ route('admin.pawn.record_additional') }}", {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
+                    body: JSON.stringify({ticket_no: ticket, amount: addVal, item_id: itemId})
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        window.location.reload();
+                    } else {
+                        alert(data.message);
+                    }
+                })
+                .catch(err => alert('Save failed.'));
+            }
+        });
+    });
+
+    // --- Undo Principal Payment & Sync Back to Input Box ---
+    document.querySelectorAll('.undo-principal-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const ticket = this.dataset.ticket;
+            const itemId = this.dataset.itemId;
+
+            if (confirm(`Undo the last principal payment / அசல் செலுத்துகை and restore balance for Loan #${ticket}?`)) {
+                fetch("{{ route('admin.pawn.undo_principal') }}", {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
+                    body: JSON.stringify({ticket_no: ticket, item_id: itemId})
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        const refundAmount = data.refund_amount || '';
+                        window.location.href = window.location.pathname + `?restore_principal=${refundAmount}&ticket=${ticket}`;
+                    } else {
+                        alert(data.message);
+                    }
+                })
+                .catch(err => alert('Undo failed.'));
+            }
+        });
+    });
+
+    // --- Undo Additional Loan & Sync Back to Input Box ---
+    document.querySelectorAll('.undo-additional-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const ticket = this.dataset.ticket;
+            const itemId = this.dataset.itemId;
+
+            if (confirm(`Undo the last additional loan / கூடுதல் கடன் and restore balance for Loan #${ticket}?`)) {
+                fetch("{{ route('admin.pawn.undo_additional') }}", {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}'},
+                    body: JSON.stringify({ticket_no: ticket, item_id: itemId})
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        const refundAmount = data.refund_amount || '';
+                        window.location.href = window.location.pathname + `?restore_additional=${refundAmount}&ticket=${ticket}`;
+                    } else {
+                        alert(data.message);
+                    }
+                })
+                .catch(err => alert('Undo failed.'));
+            }
+        });
+    });
+
+    // Automatically restore undone principal payment amount back into the input box on load
+    const urlParams = new URLSearchParams(window.location.search);
+    const restoreVal = urlParams.get('restore_principal');
+    const restoreAddVal = urlParams.get('restore_additional');
+    const ticketVal = urlParams.get('ticket');
+    if (restoreVal && ticketVal) {
+        const card = document.querySelector(`.pawn-analysis-card[data-ticket="${ticketVal}"]`);
+        if (card) {
+            const input = card.querySelector('.pay-principal-input');
+            if (input) {
+                input.value = restoreVal;
+                // Trigger input event to make the save button display immediately!
+                input.dispatchEvent(new Event('input'));
+                input.focus();
+                input.select();
+                
+                // Clear the query parameters from the browser address bar immediately so it doesn't persist on F5/refresh!
+                const newUrl = window.location.pathname;
+                window.history.replaceState({}, document.title, newUrl);
+            }
+        }
+    } else if (restoreAddVal && ticketVal) {
+        const card = document.querySelector(`.pawn-analysis-card[data-ticket="${ticketVal}"]`);
+        if (card) {
+            const input = card.querySelector('.add-loan-input');
+            if (input) {
+                input.value = restoreAddVal;
+                // Trigger input event to make the save button display immediately!
+                input.dispatchEvent(new Event('input'));
+                input.focus();
+                input.select();
+                
+                // Clear the query parameters from the browser address bar immediately so it doesn't persist on F5/refresh!
+                const newUrl = window.location.pathname;
+                window.history.replaceState({}, document.title, newUrl);
+            }
+        }
+    }
 });
 </script>
 

@@ -69,6 +69,11 @@
             </table>
         </div>
     </div>
+    @if($pawns->hasPages())
+    <div class="card-footer bg-white border-0 py-3 px-4 border-top">
+        {{ $pawns->links() }}
+    </div>
+    @endif
 </div>
 
 <!-- Professional Printable Version -->

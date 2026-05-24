@@ -59,8 +59,9 @@
 @endsection
 
 @section('content')
-<div class="row g-4">
-    <!-- Search Section -->
+<div class="container-fluid px-0">
+    <div class="row g-4">
+        <!-- Search Section -->
     <div class="col-12 col-lg-4">
         <div class="card border-0 shadow-sm rounded-4 h-100">
             <div class="card-body p-4">
@@ -191,39 +192,50 @@
                             <div class="table-responsive rounded-3 border">
                                 <table class="table table-sm table-hover align-middle mb-0">
                                     <thead class="bg-light">
-                                        <tr>
-                                            <th class="ps-3 py-2">Item Name</th>
+                                            <th class="ps-3 py-2" width="60">Select</th>
+                                            <th class="py-2">Item Name</th>
                                             <th class="text-center py-2">Qty (pcs)</th>
                                             <th class="text-center py-2">Weight (g)</th>
                                             <th class="text-center py-2">Rate (₹/g)</th>
                                             <th class="text-center py-2">Interest (%)</th>
                                             <th class="text-end py-2">Total (₹)</th>
                                             <th class="text-center py-2">Tenure (M)</th>
-                                            <th class="pe-3 text-end py-2">Action</th>
+                                            <th class="pe-3 text-end py-2">Status</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         @foreach($pawn->items as $item)
-                                            <tr>
-                                                <td class="ps-3 py-2 fw-medium text-dark">{{ $item->product_name }}</td>
+                                            <tr class="{{ $item->status === 'redeemed' ? 'bg-light opacity-75' : '' }}">
+                                                <td class="ps-3 py-2 text-center">
+                                                    @if($item->status === 'redeemed')
+                                                        <i class="fa-solid fa-check text-success"></i>
+                                                    @else
+                                                        <input type="checkbox" class="form-check-input item-select-cb" value="{{ $item->id }}" data-principal="{{ $item->total }}">
+                                                    @endif
+                                                </td>
+                                                <td class="py-2 fw-medium text-dark">{{ $item->product_name }}</td>
                                                 <td class="text-center py-2 text-muted">{{ (int)$item->quantity }}</td>
                                                 <td class="text-center py-2 text-muted">{{ number_format($item->weight, 3) }}</td>
                                                 <td class="text-center py-2 text-muted">₹{{ number_format($item->rate, 2) }}</td>
                                                 <td class="text-center py-2">
                                                     <div class="input-group input-group-sm justify-content-center mx-auto" style="width: 80px;">
-                                                        <input type="number" class="form-control form-control-sm border-0 bg-light text-info fw-bold text-center item-interest-input" value="{{ $pawn->interest_rate }}" step="0.1">
+                                                        <input type="number" class="form-control form-control-sm border-0 bg-light text-info fw-bold text-center item-interest-input" value="{{ $pawn->interest_rate }}" step="0.1" {{ $item->status === 'redeemed' ? 'disabled' : '' }}>
                                                         <span class="input-group-text bg-white border-0 text-info x-small px-1">%</span>
                                                     </div>
                                                 </td>
                                                 <td class="text-end py-2 fw-bold text-dark">₹{{ number_format($item->total, 2) }}</td>
                                                 <td class="text-center py-2">
                                                     <div class="input-group input-group-sm justify-content-center mx-auto" style="width: 80px;">
-                                                        <input type="number" class="form-control form-control-sm border-0 bg-light text-secondary fw-bold text-center item-tenure-input" value="{{ $pawn->tenure_months }}">
+                                                        <input type="number" class="form-control form-control-sm border-0 bg-light text-secondary fw-bold text-center item-tenure-input" value="{{ $pawn->tenure_months }}" {{ $item->status === 'redeemed' ? 'disabled' : '' }}>
                                                         <span class="input-group-text bg-white border-0 text-secondary x-small px-1">M</span>
                                                     </div>
                                                 </td>
                                                 <td class="pe-3 text-end py-2">
-                                                    <i class="fa-solid fa-lock text-muted small" title="Audit Only"></i>
+                                                    @if($item->status === 'redeemed')
+                                                        <span class="badge bg-success-subtle text-success border border-success-subtle small px-2">REDEEMED</span>
+                                                    @else
+                                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle small px-2">ACTIVE</span>
+                                                    @endif
                                                 </td>
                                             </tr>
                                         @endforeach
@@ -291,8 +303,21 @@
                                                     <div class="d-flex justify-content-between align-items-center">
                                                         <label class="small text-muted mb-0">Redemption Date <br><small>மீட்பு தேதி</small></label>
                                                         <div class="input-group input-group-sm w-50">
-                                                            <input type="text" class="form-control border-0 bg-transparent text-dark fw-bold text-end" id="pawnDueDate" value="{{ $pawn->pawn_date->addMonths($pawn->tenure_months)->format('Y-m-d') }}">
+                                                            <input type="text" class="form-control border-0 bg-transparent text-dark fw-bold text-end" id="pawnDueDate" value="{{ now()->format('Y-m-d') }}">
                                                             <span class="input-group-text bg-transparent border-0 text-muted"><i class="fa-solid fa-calendar-check text-primary"></i></span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Total Days -->
+                                            <div class="col-sm-12">
+                                                <div class="p-3 rounded-3 border border-light bg-white shadow-sm">
+                                                    <div class="d-flex justify-content-between align-items-center">
+                                                        <label class="small text-muted mb-0">Total Days <br><small>மொத்த நாட்கள்</small></label>
+                                                        <div class="d-flex align-items-center justify-content-end w-50">
+                                                            <input type="number" class="form-control border-0 bg-light text-dark fw-bold text-end py-1 px-2 rounded w-50 shadow-none" id="pawnTotalDays" value="365">
+                                                            <span class="ms-2 text-muted small fw-bold">Days</span>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -322,10 +347,8 @@
                                             <!-- Outstanding Interest -->
                                             <div class="mb-4 text-md-end">
                                                 <label class="d-block small text-primary fw-bold mb-1">Outstanding Interest (வட்டி)</label>
-                                                <div class="input-group justify-content-end">
-                                                    <span class="input-group-text bg-transparent border-0 text-primary fw-bold h4 mb-0 p-0 pe-1">₹</span>
-                                                    <input type="number" class="form-control border-0 bg-transparent text-primary fw-bold text-end h4 mb-0 p-0" id="pawnInterestDue" value="{{ round($pawn->interest_due, 0) }}" style="width: 140px;">
-                                                </div>
+                                                <div id="displayInterest" class="h4 fw-bold text-primary mb-0">₹{{ number_format(round($pawn->interest_due), 0) }}</div>
+                                                <input type="hidden" id="pawnInterestDue" value="{{ round($pawn->interest_due, 0) }}">
                                             </div>
                                         </div>
 
@@ -360,6 +383,7 @@
             </div>
         @endif
     </div>
+</div>
 </div>
 
 <div class="toast-container position-fixed bottom-0 end-0 p-3">
@@ -443,7 +467,7 @@
                 <tbody>
                     @if($pawn)
                     @foreach($pawn->items as $index => $item)
-                    <tr>
+                    <tr data-id="{{ $item->id }}" class="print-item-row">
                         <td class="text-center">{{ $index + 1 }}</td>
                         <td class="fw-bold">{{ $item->product_name }}</td>
                         <td class="text-center">{{ (int)$item->quantity }}</td>
@@ -567,6 +591,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const rateInp = document.getElementById('pawnInterestRate');
     const tenureInp = document.getElementById('pawnTenure');
     const dueDateInp = document.getElementById('pawnDueDate');
+    const totalDaysInp = document.getElementById('pawnTotalDays');
     const remainingDisplay = document.getElementById('remainingMonthsDisplay');
     const interestInp = document.getElementById('pawnInterestDue');
     const finalInp = document.getElementById('pawnFinalAmount');
@@ -593,15 +618,59 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
+    function parseLocalDate(dateStr) {
+        if (!dateStr) return new Date();
+        const parts = dateStr.split('-');
+        if (parts.length === 3) {
+            return new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+        }
+        return new Date(dateStr);
+    }
+
+    function formatLocalDate(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function isLeapYearIncluded(startDate, endDate) {
+        let start = parseLocalDate(formatLocalDate(new Date(startDate)));
+        let end = parseLocalDate(formatLocalDate(new Date(endDate)));
+        if (start > end) {
+            let temp = start;
+            start = end;
+            end = temp;
+        }
+        for (let y = start.getFullYear(); y <= end.getFullYear(); y++) {
+            if ((y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     function updateRedemptionTotals(source) {
         if (!dateInp || !rateInp || !interestInp || !finalInp) return;
 
-        const start = new Date(dateInp.value);
+        const start = parseLocalDate(dateInp.value);
         let rate = parseFloat(rateInp.value) || 0;
-        let due = new Date(dueDateInp.value);
+        let due = parseLocalDate(dueDateInp.value);
         
-        const originalPrincipal = parseFloat(document.getElementById('pawnPrincipal')?.value) || 0;
-        const totalPaidInterestBefore = parseFloat("{{ $pawn->total_paid_interest ?? 0 }}") || 0;
+        let selectedPrincipal = 0;
+        let anySelected = false;
+        document.querySelectorAll('.item-select-cb:checked').forEach(cb => {
+            selectedPrincipal += parseFloat(cb.dataset.principal) || 0;
+            anySelected = true;
+        });
+        
+        const originalPrincipal = anySelected ? selectedPrincipal : (parseFloat(document.getElementById('pawnPrincipal')?.value) || 0);
+        
+        // If partial redemption, scale the paid interest proportional to principal
+        let totalPaidInterestBefore = parseFloat("{{ $pawn->total_paid_interest ?? 0 }}") || 0;
+        if (anySelected && parseFloat(document.getElementById('pawnPrincipal')?.value) > 0) {
+            totalPaidInterestBefore = totalPaidInterestBefore * (selectedPrincipal / parseFloat(document.getElementById('pawnPrincipal')?.value));
+        }
         const cycleMonths = 12;
 
         if (source === 'date' || source === 'tenure') {
@@ -609,45 +678,69 @@ document.addEventListener('DOMContentLoaded', function() {
             due = new Date(start);
             due.setMonth(due.getMonth() + inputTenure);
             // Update Flatpickr value
-            fpDueDate.setDate(due.toISOString().split('T')[0]);
+            fpDueDate.setDate(formatLocalDate(due));
         } else if (source === 'dueDate') {
+            let monthsDiff = (due.getFullYear() - start.getFullYear()) * 12 + (due.getMonth() - start.getMonth());
+            if (due.getDate() < start.getDate()) monthsDiff--;
+            tenureInp.value = Math.max(0, monthsDiff);
+        } else if (source === 'totalDays') {
+            let inputDays = parseInt(totalDaysInp?.value) || 0;
+            due = new Date(start);
+            due.setDate(due.getDate() + inputDays);
+            fpDueDate.setDate(formatLocalDate(due));
+            
             let monthsDiff = (due.getFullYear() - start.getFullYear()) * 12 + (due.getMonth() - start.getMonth());
             if (due.getDate() < start.getDate()) monthsDiff--;
             tenureInp.value = Math.max(0, monthsDiff);
         }
 
-        // --- Granular Interest Calculation ---
+        // Sync Total Days input if not the source of change
+        if (source !== 'totalDays') {
+            const diffMs = due - start;
+            const computedDays = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+            if (totalDaysInp) {
+                totalDaysInp.value = computedDays;
+            }
+        }
+
+        const currentTotalDays = parseInt(totalDaysInp?.value) || 0;
+
+        // --- Granular Interest Calculation (Day-by-Day with 365-day Compounding) ---
         
-        // 1. Calculate Full Months for Compounding Cycles
+        const totalDays = currentTotalDays;
+        const daysInYear = 365;
+        
+        // 1. Calculate Full Months for UI Helpers
         let totalMonthsElapsed = (due.getFullYear() - start.getFullYear()) * 12 + (due.getMonth() - start.getMonth());
         if (due.getDate() < start.getDate()) totalMonthsElapsed--;
         
-        // 2. Capitalize Principal every 12 months (Compounding)
-        const cycles = Math.floor(Math.max(0, totalMonthsElapsed) / cycleMonths);
+        // 2. Capitalize Principal every 365 days (1 Year)
+        const cycles = Math.floor(Math.max(0, totalDays) / daysInYear);
         let compoundedPrincipal = originalPrincipal;
-        const cycleRate = (rate * cycleMonths) / 100;
-
+        
+        // Yearly interest rate is Monthly Rate * 12
+        const yearlyInterestRate = rate * 12;
+        
         for (let i = 0; i < cycles; i++) {
-            compoundedPrincipal += (compoundedPrincipal * cycleRate);
+            compoundedPrincipal += (compoundedPrincipal * yearlyInterestRate) / 100;
         }
 
-        // 3. Calculate Days since the last compounding cycle
-        let lastCycleDate = new Date(start);
-        lastCycleDate.setMonth(lastCycleDate.getMonth() + (cycles * cycleMonths));
-        
-        const diffMs = due - lastCycleDate;
-        const remainingDays = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+        // 3. Calculate remaining days after full 365-day cycles
+        const remainingDays = Math.max(0, totalDays % daysInYear);
         
         // 4. Daily Prorated Interest on the new compounded principal
-        // Standard formula: (Principal * (MonthlyRate / 30) * Days)
-        const dailyRate = (rate / 30); 
+        const dailyRate = yearlyInterestRate / daysInYear;
         const currentCycleInterest = (compoundedPrincipal * (dailyRate * remainingDays)) / 100;
         
         // 5. Total Accrued Interest (Compounded Cycles + Current Cycle)
         const totalAccruedInterest = (compoundedPrincipal - originalPrincipal) + currentCycleInterest;
         
         // 6. Net Interest Due (Subtract already paid interest)
-        let interestDueValue = totalAccruedInterest - totalPaidInterestBefore;
+        // Total amount required to close the loan
+        const finalSettlementAmount = originalPrincipal + totalAccruedInterest - totalPaidInterestBefore;
+        
+        // The displayed interest should be whatever makes `compoundedPrincipal + displayedInterest = finalSettlementAmount`
+        let interestDueValue = finalSettlementAmount - compoundedPrincipal;
 
         const displayPrincipalSpan = document.getElementById('displayPrincipal');
         if (displayPrincipalSpan) {
@@ -660,18 +753,24 @@ document.addEventListener('DOMContentLoaded', function() {
             remainingDisplay.textContent = Math.max(0, cycleMonths - remainderMonths);
         }
         
-        if (source === 'rate' || source === 'date' || source === 'tenure' || source === 'dueDate' || source === 'init') {
+        if (source === 'rate' || source === 'date' || source === 'tenure' || source === 'dueDate' || source === 'totalDays' || source === 'init') {
             interestInp.value = Math.round(Math.max(0, interestDueValue));
-            finalInp.value = Math.round(originalPrincipal + totalAccruedInterest - totalPaidInterestBefore);
+            finalInp.value = Math.round(finalSettlementAmount);
         } else if (source === 'interest') {
             let customInterest = parseFloat(interestInp.value) || 0;
-            finalInp.value = Math.round(originalPrincipal + customInterest);
+            finalInp.value = Math.round(compoundedPrincipal + customInterest);
         } else if (source === 'final') {
             let customFinal = parseFloat(finalInp.value) || 0;
-            interestInp.value = Math.round(Math.max(0, customFinal - originalPrincipal));
+            interestInp.value = Math.round(Math.max(0, customFinal - compoundedPrincipal));
         }
 
-        // Duration Analysis (Years & Months)
+        const displayInterestSpan = document.getElementById('displayInterest');
+        if (displayInterestSpan && interestInp) {
+            const currentInterestVal = parseFloat(interestInp.value) || 0;
+            displayInterestSpan.textContent = `₹${Math.round(currentInterestVal).toLocaleString()}`;
+        }
+
+        // Duration Analysis (Years & Months & Days)
         const totalYears = Math.floor(Math.max(0, totalMonthsElapsed) / 12);
         const remMonths = Math.max(0, totalMonthsElapsed % 12);
         let durationText = "";
@@ -681,6 +780,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             durationText = `${Math.max(0, totalMonthsElapsed)} Month${totalMonthsElapsed !== 1 ? 's' : ''}`;
         }
+        durationText += ` (${currentTotalDays} Days)`;
         const durationBadge = document.getElementById('totalDurationBadge');
         if (durationBadge) durationBadge.textContent = durationText;
 
@@ -696,8 +796,26 @@ document.addEventListener('DOMContentLoaded', function() {
     if (tenureInp) tenureInp.addEventListener('input', () => updateRedemptionTotals('tenure'));
     if (interestInp) interestInp.addEventListener('input', () => updateRedemptionTotals('interest'));
     if (finalInp) finalInp.addEventListener('input', () => updateRedemptionTotals('final'));
+    if (totalDaysInp) totalDaysInp.addEventListener('input', () => updateRedemptionTotals('totalDays'));
+
+    // --- Pre-select product from URL item_id parameter ---
+    const urlParams = new URLSearchParams(window.location.search);
+    const targetItemId = urlParams.get('item_id');
+    if (targetItemId) {
+        const checkbox = document.querySelector(`.item-select-cb[value="${targetItemId}"]`);
+        if (checkbox) {
+            checkbox.checked = true;
+        }
+    }
 
     updateRedemptionTotals('init');
+
+    // --- Checkbox Selection Logic ---
+    document.querySelectorAll('.item-select-cb').forEach(cb => {
+        cb.addEventListener('change', function() {
+            updateRedemptionTotals('init');
+        });
+    });
 
     // --- Sync Table Inputs with Global Inputs ---
     document.querySelectorAll('.item-interest-input').forEach(inp => {
@@ -741,13 +859,26 @@ document.addEventListener('DOMContentLoaded', function() {
                         tenure_months: document.getElementById('pawnTenure').value,
                         interest_rate: document.getElementById('pawnInterestRate').value,
                         interest_due: document.getElementById('pawnInterestDue').value,
-                        final_amount: document.getElementById('pawnFinalAmount').value
+                        final_amount: document.getElementById('pawnFinalAmount').value,
+                        item_ids: Array.from(document.querySelectorAll('.item-select-cb:checked')).map(cb => cb.value)
                     })
                 })
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
                         successToast.show();
+                        
+                        // Filter printed items if partial redemption
+                        const checkedIds = Array.from(document.querySelectorAll('.item-select-cb:checked')).map(cb => cb.value);
+                        if (checkedIds.length > 0) {
+                            const printRows = document.querySelectorAll('.print-item-row');
+                            printRows.forEach(row => {
+                                if (!checkedIds.includes(row.dataset.id)) {
+                                    row.style.display = 'none';
+                                }
+                            });
+                        }
+
                         setTimeout(() => {
                             window.print();
                             window.location.reload();

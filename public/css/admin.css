@@ -24,12 +24,15 @@ body {
     color: #fff;
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     height: calc(100vh - 32px);
+    height: calc(100dvh - 32px);
     position: fixed;
     left: 16px;
     top: 16px;
     z-index: 1050;
     box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
     border-radius: 24px;
     border: 1px solid rgba(255, 255, 255, 0.05);
 }
@@ -45,10 +48,11 @@ body {
 
 #sidebar .sidebar-header {
     padding: 30px 25px;
-    background: transparent;
+    background: #0f172a;
     position: sticky;
     top: 0;
-    z-index: 2;
+    z-index: 10;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 #sidebar .sidebar-header h3 {
@@ -60,7 +64,7 @@ body {
 }
 
 #sidebar ul.components {
-    padding: 10px 16px 30px 16px;
+    padding: 10px 16px 120px 16px;
 }
 
 #sidebar .sidebar-label {
@@ -191,6 +195,7 @@ body {
     /* 280 sidebar + 16 margin + 16 gap */
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     min-height: 100vh;
+    min-height: 100dvh;
 }
 
 #sidebar.active {
@@ -210,9 +215,11 @@ body {
         transform: translateX(-320px);
         left: 0;
         top: 0;
-        height: 100vh;
+        bottom: 0;
+        height: auto;
         border-radius: 0 24px 24px 0;
         margin: 0;
+        padding-bottom: 30px;
     }
 
     #sidebar.active {
@@ -229,6 +236,7 @@ body {
     left: 0;
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     background: rgba(15, 23, 42, 0.6);
     backdrop-filter: blur(4px);
     z-index: 1045;
@@ -278,11 +286,42 @@ body {
 
 @media (max-width: 767.98px) {
     .main-content {
-        padding: 16px;
+        padding: 16px 16px 80px 16px; /* Extra bottom padding for mobile nav */
     }
 
     .top-navbar {
         padding: 12px 16px;
+    }
+}
+
+/* Mobile Bottom Navigation */
+.mobile-bottom-nav {
+    z-index: 1030;
+    padding-bottom: env(safe-area-inset-bottom, 0);
+}
+.mobile-bottom-nav a {
+    transition: all 0.2s ease;
+    flex: 1;
+}
+.mobile-bottom-nav a:hover,
+.mobile-bottom-nav a:active {
+    transform: translateY(-2px);
+}
+.pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 10px) !important;
+}
+
+@media (max-width: 1199.98px) {
+    body {
+        padding-bottom: 70px; /* Space for mobile bottom nav */
+    }
+    
+    .main-content {
+        padding-bottom: 80px; /* Ensure content is scannable above nav */
+    }
+    
+    .toast-container {
+        bottom: 80px !important; /* Above bottom nav */
     }
 }
 

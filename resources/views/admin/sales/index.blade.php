@@ -101,6 +101,17 @@
                                 <a href="{{ route('admin.sales.show', ['id' => $trans->id, 'type' => $trans->type]) }}" class="btn btn-sm btn-icon hover-primary shadow-sm" title="Transaction Audit (தணிக்கை)">
                                     <i class="fa-solid fa-eye"></i>
                                 </a>
+                                <button type="button" class="btn btn-sm btn-icon hover-warning shadow-sm edit-trans-btn" 
+                                    data-id="{{ $trans->id }}" 
+                                    data-type="{{ $trans->type }}" 
+                                    data-reference="{{ $trans->reference }}" 
+                                    data-amount="{{ $trans->amount }}" 
+                                    data-date="{{ \Carbon\Carbon::parse($trans->date)->format('Y-m-d') }}" 
+                                    data-status="{{ $trans->status }}" 
+                                    data-customer="{{ $trans->customer->name ?? 'Walk-in Customer' }}"
+                                    title="Edit / Delete (திருத்து / நீக்கு)">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
                                 <button type="button" onclick="quickPrint('{{ route('admin.sales.show', ['id' => $trans->id, 'type' => $trans->type, 'print' => 1]) }}')" class="btn btn-sm btn-icon hover-success shadow-sm" title="A4 Print (அச்சிடுக)">
                                     <i class="fa-solid fa-print"></i>
                                 </button>
@@ -221,6 +232,177 @@ document.addEventListener('DOMContentLoaded', function() {
 
     searchInput.addEventListener('input', filterTable);
     statusFilter.addEventListener('change', filterTable);
+
+    // --- Edit / Delete Transaction Dialog Flow ---
+    const editModal = new bootstrap.Modal(document.getElementById('editTransactionModal'));
+    
+    document.querySelectorAll('.edit-trans-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const id = this.dataset.id;
+            const type = this.dataset.type;
+            
+            if (type === 'Pawn') {
+                let pawnEditUrl = "{{ route('admin.pawn.edit', ['id' => ':id']) }}";
+                window.location.href = pawnEditUrl.replace(':id', id);
+                return;
+            }
+
+            const reference = this.dataset.reference;
+            const amount = this.dataset.amount;
+            const date = this.dataset.date;
+            const status = this.dataset.status;
+            const customer = this.dataset.customer;
+
+            document.getElementById('editTransId').value = id;
+            document.getElementById('editTransType').value = type;
+            document.getElementById('editTransCustomer').value = customer;
+            document.getElementById('editTransRef').value = reference;
+            document.getElementById('editTransDate').value = date;
+            document.getElementById('editTransAmount').value = amount;
+
+            const statusSelect = document.getElementById('editTransStatus');
+            statusSelect.innerHTML = '';
+
+            if (type === 'Pawn') {
+                statusSelect.innerHTML = `
+                    <option value="active">Active (அடகு செயல்பாட்டில் உள்ளது)</option>
+                    <option value="redeemed">Redeemed (மீட்கப்பட்டது)</option>
+                `;
+            } else {
+                statusSelect.innerHTML = `
+                    <option value="paid">PAID (செலுத்தப்பட்டது)</option>
+                    <option value="partial">PARTIAL (பகுதி செலுத்தப்பட்டது)</option>
+                    <option value="due">DUE (நிலுவையில் உள்ளது)</option>
+                `;
+            }
+            statusSelect.value = status.toLowerCase();
+
+            editModal.show();
+        });
+    });
+
+    // --- Save Transaction Changes ---
+    document.getElementById('saveTransactionBtn').addEventListener('click', function() {
+        const id = document.getElementById('editTransId').value;
+        const type = document.getElementById('editTransType').value;
+        const date = document.getElementById('editTransDate').value;
+        const amount = document.getElementById('editTransAmount').value;
+        const status = document.getElementById('editTransStatus').value;
+
+        let saveUrl = "{{ route('admin.sales.update_transaction', ['id' => ':id']) }}?type=" + type;
+        let url = saveUrl.replace(':id', id);
+
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ date: date, amount: amount, status: status })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                window.location.reload();
+            } else {
+                alert(data.message);
+            }
+        })
+        .catch(err => alert('Failed to save changes.'));
+    });
+
+    // --- Delete Transaction ---
+    document.getElementById('deleteTransactionBtn').addEventListener('click', function() {
+        const id = document.getElementById('editTransId').value;
+        const type = document.getElementById('editTransType').value;
+        const reference = document.getElementById('editTransRef').value;
+
+        if (confirm(`CAUTION: Are you absolutely sure you want to permanently delete Transaction ${reference}? All associated items and payments will be permanently removed!`)) {
+            let deleteUrl = "{{ route('admin.sales.delete_transaction', ['id' => ':id']) }}?type=" + type;
+            let url = deleteUrl.replace(':id', id);
+
+            fetch(url, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    window.location.reload();
+                } else {
+                    alert(data.message);
+                }
+            })
+            .catch(err => alert('Failed to delete transaction.'));
+        }
+    });
 });
 </script>
+
+<!-- Edit Transaction Modal (விற்பனை/அடகு திருத்துதல்) -->
+<div class="modal fade" id="editTransactionModal" tabindex="-1" aria-labelledby="editTransactionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-primary text-white py-3 px-4">
+                <h5 class="modal-title fw-bold" id="editTransactionModalLabel">
+                    <i class="fa-solid fa-pen-to-square me-2"></i>திருத்துதல் / திருத்தம் (Edit Transaction)
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="editTransactionForm">
+                    <input type="hidden" id="editTransId">
+                    <input type="hidden" id="editTransType">
+                    
+                    <div class="mb-3">
+                        <label class="form-label x-small text-muted text-uppercase fw-bold">வாடிக்கையாளர் (Customer)</label>
+                        <input type="text" id="editTransCustomer" class="form-control border-0 bg-light rounded-3 fw-bold" readonly>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label x-small text-muted text-uppercase fw-bold">குறிப்பு (Reference ID)</label>
+                        <input type="text" id="editTransRef" class="form-control border-0 bg-light rounded-3 fw-bold" readonly>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label x-small text-muted text-uppercase fw-bold">தேதி (Date)</label>
+                            <input type="date" id="editTransDate" class="form-control border-light rounded-3 fw-bold">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label x-small text-muted text-uppercase fw-bold">மதிப்பு (Amount / Value)</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-light text-muted fw-bold">₹</span>
+                                <input type="number" step="0.01" id="editTransAmount" class="form-control border-light rounded-3 fw-bold text-end">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label x-small text-muted text-uppercase fw-bold">நிலை (Status)</label>
+                        <select id="editTransStatus" class="form-select border-light rounded-3 fw-bold">
+                            <!-- Options will be populated dynamically based on type -->
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer bg-light border-top-0 d-flex justify-content-between p-3 px-4">
+                <button type="button" id="deleteTransactionBtn" class="btn btn-outline-danger px-4 rounded-pill fw-bold">
+                    <i class="fa-solid fa-trash me-2"></i>நீக்கு (Delete)
+                </button>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-light px-3 rounded-pill fw-bold" data-bs-dismiss="modal">மூடுக (Close)</button>
+                    <button type="button" id="saveTransactionBtn" class="btn btn-primary px-4 rounded-pill fw-bold shadow-sm">
+                        <i class="fa-solid fa-floppy-disk me-2"></i>சேமி (Save)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
