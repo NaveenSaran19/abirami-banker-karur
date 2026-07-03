@@ -94,8 +94,13 @@
                             <div class="bg-warning-subtle rounded-circle p-1 me-2">
                                 <i class="fa-solid fa-clock-rotate-left text-warning"></i>
                             </div>
-                            கடைசியாக மாற்றப்பட்டது: 45 நாட்களுக்கு முன்பு <br>
-                            <small class="ms-1">(Last changed: 45 days ago)</small>
+                            @if(Auth::user()->password_changed_at)
+                                கடைசியாக மாற்றப்பட்டது: {{ Auth::user()->password_changed_at->diffForHumans() }} <br>
+                                <small class="ms-1">(Last changed: {{ Auth::user()->password_changed_at->diffForHumans() }})</small>
+                            @else
+                                கடைசியாக மாற்றப்பட்டது: அறியப்படவில்லை <br>
+                                <small class="ms-1">(Last changed: Unknown)</small>
+                            @endif
                         </div>
                         <button type="submit" class="btn btn-primary px-5 py-3 fw-bold shadow rounded-pill d-flex align-items-center" id="updateBtn">
                             <i class="fa-solid fa-lock-open me-2 fs-5"></i> மாற்றங்களைச் சமர்ப்பிக்கவும் <small class="ms-1 opacity-50">(Commit Changes)</small>

@@ -60,6 +60,7 @@ Route::prefix('admin')->middleware('auth')->group(function () {
     
     Route::get('/settings/configuration', [\App\Http\Controllers\SettingController::class, 'index'])->name('admin.settings.configuration');
     Route::post('/settings/update', [\App\Http\Controllers\SettingController::class, 'update'])->name('admin.settings.update');
+    Route::post('/settings/backups/download', [\App\Http\Controllers\SettingController::class, 'downloadBackups'])->name('admin.settings.backups.download');
     
     Route::get('/security', [\App\Http\Controllers\SecurityController::class, 'index'])->name('admin.security');
     Route::post('/security/update', [\App\Http\Controllers\SecurityController::class, 'update'])->name('admin.security.update');

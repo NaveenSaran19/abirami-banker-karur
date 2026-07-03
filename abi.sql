@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: May 12, 2026 at 10:11 AM
+-- Generation Time: Jul 03, 2026 at 10:57 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Database: `jewel`
+-- Database: `abi`
 --
 
 -- --------------------------------------------------------
@@ -38,6 +38,20 @@ CREATE TABLE `customers` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `customers`
+--
+
+INSERT INTO `customers` (`id`, `name`, `phone`, `kyc_type`, `kyc_no`, `email`, `address`, `created_at`, `updated_at`) VALUES
+(1, 'VAIRAKANNAN', '9843749287', 'Aadhar', NULL, NULL, 'VELLIYANAI VADAKUTHERU KARUR', '2026-05-23 00:42:22', '2026-05-23 00:42:22'),
+(2, 'சுரேஷ்', '9943774587', 'Aadhar', NULL, NULL, 'தாளியபட்டி,வெள்ளியணை,கரூர்', '2026-06-10 00:26:13', '2026-06-10 00:26:13'),
+(3, 'அரவிந்த்', '7904932985', 'Aadhar', NULL, NULL, 'சுரபி காலேஜ் கரூர்', '2026-06-10 00:38:25', '2026-06-10 00:38:25'),
+(4, 'சிலம்புலிசெல்வன்', '7904937117', 'Aadhar', NULL, NULL, 'கத்தாளபட்டி,மணவாடி,கரூர்', '2026-06-10 00:48:51', '2026-06-10 00:48:51'),
+(5, 'லதா', '7639596441', 'Aadhar', NULL, NULL, '123/81 இந்திராநகர்,பச்சப்பட்டிவெள்ளியணைகரூர்', '2026-06-10 00:57:20', '2026-06-10 00:57:20'),
+(6, 'கார்த்தி', '8270460205', 'Aadhar', NULL, NULL, 'மருதம்பட்டி காலனி,கத்தாளபட்டி,மணவாடி,கரூர்', '2026-06-10 01:06:56', '2026-06-10 01:06:56'),
+(7, 'பால்ராஜ்', '9360274431', 'Aadhar', NULL, NULL, 'மருதம்பட்டிகாலனி,மணவாடி,கரூர்', '2026-06-10 01:12:45', '2026-06-10 01:12:45'),
+(8, 'காமராஜ்', '9865726535', 'Aadhar', NULL, NULL, 'பெருமாள்பட்டி காலனி ,கல்லுமடை ,கரூர்', '2026-06-10 01:19:07', '2026-06-10 01:19:07');
 
 -- --------------------------------------------------------
 
@@ -69,7 +83,10 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (19, '2026_05_08_051030_create_users_table', 6),
 (21, '2026_05_08_123500_add_credit_days_to_sales_table', 7),
 (23, '2026_05_09_090618_add_redeemed_at_to_pawns_table', 8),
-(24, '2026_05_09_114229_add_total_interest_to_pawns_table', 9);
+(24, '2026_05_09_114229_add_total_interest_to_pawns_table', 9),
+(25, '2026_05_18_081806_add_status_to_pawn_items_table', 10),
+(26, '2026_05_18_153300_add_pawn_item_id_to_pawn_payments_table', 10),
+(27, '2026_07_03_132000_add_password_changed_at_to_users_table', 11);
 
 -- --------------------------------------------------------
 
@@ -93,6 +110,21 @@ CREATE TABLE `pawns` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `pawns`
+--
+
+INSERT INTO `pawns` (`id`, `ticket_no`, `customer_id`, `pawn_date`, `total_amount`, `total_interest`, `interest_rate`, `tenure_months`, `status`, `redeemed_at`, `notes`, `created_at`, `updated_at`) VALUES
+(1, '1115', 1, '2025-04-10 18:30:00', 3000.00, 756.00, 2.10, 12, 'active', NULL, NULL, '2026-05-23 00:45:02', '2026-05-23 00:45:02'),
+(2, '1156', 2, '2025-09-29 18:30:00', 5300.00, 1335.60, 2.10, 12, 'active', NULL, NULL, '2026-06-10 00:29:54', '2026-06-10 00:29:54'),
+(3, '1158', 3, '2025-09-30 18:30:00', 2000.00, 504.00, 2.10, 12, 'active', NULL, NULL, '2026-06-10 00:42:08', '2026-06-10 00:42:08'),
+(4, '1180', 4, '2025-10-09 18:30:00', 26600.00, 6703.20, 2.10, 12, 'active', NULL, NULL, '2026-06-10 00:51:19', '2026-06-10 00:51:19'),
+(5, '1204', 5, '2025-10-18 18:30:00', 3000.00, 756.00, 2.10, 12, 'active', NULL, NULL, '2026-06-10 01:03:11', '2026-06-10 01:03:11'),
+(6, '1222', 6, '2025-10-29 18:30:00', 4000.00, 1008.00, 2.10, 12, 'active', NULL, NULL, '2026-06-10 01:09:40', '2026-06-10 01:09:40'),
+(7, '1241', 7, '2025-11-08 18:30:00', 1400.00, 352.80, 2.10, 12, 'active', NULL, NULL, '2026-06-10 01:14:55', '2026-06-10 01:14:55'),
+(8, '1248', 8, '2025-11-10 18:30:00', 1000.00, 252.00, 2.10, 12, 'active', NULL, NULL, '2026-06-10 01:21:10', '2026-06-10 01:21:10'),
+(9, '1254', 2, '2025-11-12 18:30:00', 10600.00, 2671.20, 2.10, 12, 'active', NULL, NULL, '2026-06-10 01:29:53', '2026-06-10 01:29:53');
+
 -- --------------------------------------------------------
 
 --
@@ -107,9 +139,27 @@ CREATE TABLE `pawn_items` (
   `weight` decimal(10,3) NOT NULL DEFAULT 0.000,
   `rate` decimal(15,2) NOT NULL DEFAULT 0.00,
   `total` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `status` varchar(255) NOT NULL DEFAULT 'active',
+  `redeemed_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `pawn_items`
+--
+
+INSERT INTO `pawn_items` (`id`, `pawn_id`, `product_name`, `quantity`, `weight`, `rate`, `total`, `status`, `redeemed_at`, `created_at`, `updated_at`) VALUES
+(1, 1, 'ALLAKATHU', 2, 0.600, 3000.00, 3000.00, 'active', NULL, '2026-05-23 00:45:02', '2026-05-23 00:45:02'),
+(2, 2, 'தாலிகுண்டு', 2, 1.000, 5300.00, 5300.00, 'active', NULL, '2026-06-10 00:29:55', '2026-06-10 00:29:55'),
+(3, 3, 'வெள்ளி கொலுசு', 1, 34.000, 2000.00, 2000.00, 'active', NULL, '2026-06-10 00:42:09', '2026-06-10 00:42:09'),
+(4, 4, 'மோதிரம்', 1, 3.000, 26600.00, 26600.00, 'active', NULL, '2026-06-10 00:51:19', '2026-06-10 00:51:19'),
+(5, 5, 'தோடு', 1, 0.470, 3000.00, 3000.00, 'active', NULL, '2026-06-10 01:03:11', '2026-06-10 01:03:11'),
+(6, 5, 'வெள்ளிஅரணா', 1, 31.000, 0.00, 0.00, 'active', NULL, '2026-06-10 01:03:11', '2026-06-10 01:03:11'),
+(7, 6, 'வெள்ளி கொலுசு', 2, 56.000, 4000.00, 4000.00, 'active', NULL, '2026-06-10 01:09:40', '2026-06-10 01:09:40'),
+(8, 7, 'வெள்ளி  காப்பு', 1, 25.000, 1400.00, 1400.00, 'active', NULL, '2026-06-10 01:14:55', '2026-06-10 01:14:55'),
+(9, 8, 'வெள்ளி கை செயின்', 1, 22.000, 1000.00, 1000.00, 'active', NULL, '2026-06-10 01:21:10', '2026-06-10 01:21:10'),
+(10, 9, 'மோதிரம்', 1, 2.000, 10600.00, 10600.00, 'active', NULL, '2026-06-10 01:29:54', '2026-06-10 01:29:54');
 
 -- --------------------------------------------------------
 
@@ -126,7 +176,8 @@ CREATE TABLE `pawn_payments` (
   `payment_type` varchar(255) NOT NULL DEFAULT 'interest',
   `notes` text DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
-  `updated_at` timestamp NULL DEFAULT NULL
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `pawn_item_id` bigint(20) UNSIGNED DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -198,6 +249,19 @@ CREATE TABLE `settings` (
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `settings`
+--
+
+INSERT INTO `settings` (`id`, `key`, `value`, `created_at`, `updated_at`) VALUES
+(1, 'business_name', 'SRI ABIRAMI BANKERS', '2026-05-12 06:19:57', '2026-05-12 06:20:13'),
+(2, 'business_mobile', '9486304144', '2026-05-12 06:19:58', '2026-05-12 06:19:58'),
+(3, 'gst_number', NULL, '2026-05-12 06:19:58', '2026-05-12 06:19:58'),
+(4, 'business_address', '16/138 ,DINDUKKAL MAIN ROAD ,VELLIYANAI', '2026-05-12 06:19:58', '2026-05-12 06:19:58'),
+(5, 'auto_backup_enabled', '1', '2026-07-03 02:30:27', '2026-07-03 02:30:27'),
+(6, 'auto_backup_time', '00:00', '2026-07-03 02:30:27', '2026-07-03 02:30:27'),
+(7, 'auto_backup_frequency', 'every_2_hours_8_to_20', '2026-07-03 02:41:04', '2026-07-03 02:41:04');
+
 -- --------------------------------------------------------
 
 --
@@ -210,6 +274,7 @@ CREATE TABLE `users` (
   `email` varchar(255) NOT NULL,
   `email_verified_at` timestamp NULL DEFAULT NULL,
   `password` varchar(255) NOT NULL,
+  `password_changed_at` timestamp NULL DEFAULT NULL,
   `remember_token` varchar(100) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
@@ -219,8 +284,8 @@ CREATE TABLE `users` (
 -- Dumping data for table `users`
 --
 
-INSERT INTO `users` (`id`, `name`, `email`, `email_verified_at`, `password`, `remember_token`, `created_at`, `updated_at`) VALUES
-(1, 'Admin User', 'admin@gold.com', NULL, '$2y$12$dxm9708jTJm5gx4CpF4sJ.ze3Z9C9pzbJDvjwlfffspWO0gH7VM9a', NULL, '2026-05-12 02:23:13', '2026-05-12 02:23:13');
+INSERT INTO `users` (`id`, `name`, `email`, `email_verified_at`, `password`, `password_changed_at`, `remember_token`, `created_at`, `updated_at`) VALUES
+(1, 'Abirami Admin', 'abiramibank@gmail.com', NULL, '$2y$12$FhQqcIfJBb8jyS51ddCjw.DzsQoHiR8mNMTAENYKzdcs.LsyxbhiO', '2026-07-03 02:24:05', 'WqJ1ZwkmFQKmHmNOyyflz3IWitK19vu9GEJH3hN8ZbGKQrp9SZgcWkEoBWMn', '2026-05-22 03:01:40', '2026-07-03 02:24:05');
 
 --
 -- Indexes for dumped tables
@@ -259,7 +324,8 @@ ALTER TABLE `pawn_items`
 --
 ALTER TABLE `pawn_payments`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `pawn_payments_pawn_id_foreign` (`pawn_id`);
+  ADD KEY `pawn_payments_pawn_id_foreign` (`pawn_id`),
+  ADD KEY `pawn_payments_pawn_item_id_foreign` (`pawn_item_id`);
 
 --
 -- Indexes for table `products`
@@ -303,25 +369,25 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `customers`
 --
 ALTER TABLE `customers`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
 -- AUTO_INCREMENT for table `migrations`
 --
 ALTER TABLE `migrations`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=25;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=28;
 
 --
 -- AUTO_INCREMENT for table `pawns`
 --
 ALTER TABLE `pawns`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
 
 --
 -- AUTO_INCREMENT for table `pawn_items`
 --
 ALTER TABLE `pawn_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT for table `pawn_payments`
@@ -351,7 +417,7 @@ ALTER TABLE `sale_items`
 -- AUTO_INCREMENT for table `settings`
 --
 ALTER TABLE `settings`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT for table `users`
@@ -379,7 +445,8 @@ ALTER TABLE `pawn_items`
 -- Constraints for table `pawn_payments`
 --
 ALTER TABLE `pawn_payments`
-  ADD CONSTRAINT `pawn_payments_pawn_id_foreign` FOREIGN KEY (`pawn_id`) REFERENCES `pawns` (`id`) ON DELETE CASCADE;
+  ADD CONSTRAINT `pawn_payments_pawn_id_foreign` FOREIGN KEY (`pawn_id`) REFERENCES `pawns` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `pawn_payments_pawn_item_id_foreign` FOREIGN KEY (`pawn_item_id`) REFERENCES `pawn_items` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `sales`

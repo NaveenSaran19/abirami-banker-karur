@@ -170,6 +170,77 @@
             </div>
         </div>
     </div>
+
+    <!-- 4. System Backup Settings -->
+    <div class="col-12" id="backup-settings">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-white border-0 py-4 px-4">
+                <div class="d-flex align-items-center">
+                    <div class="bg-info bg-opacity-10 text-info rounded-3 p-2 me-3">
+                        <i class="fa-solid fa-database fs-5"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-0 fw-bold text-dark">System Backup Settings</h5>
+                        <p class="text-muted small mb-0">Configure automatic daily database backups</p>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-4 pt-0">
+                <div class="row g-4 align-items-center">
+                    <div class="col-12 col-md-8">
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="form-check form-switch fs-5 mb-0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="autoBackupSwitch" {{ (isset($settings['auto_backup_enabled']) && $settings['auto_backup_enabled'] == '1') ? 'checked' : '' }}>
+                            </div>
+                            <label class="form-check-label fw-bold ms-2 text-dark" for="autoBackupSwitch">Enable Auto Database Backup</label>
+                            
+                            <div class="ms-4 d-flex align-items-center">
+                                <label class="small fw-bold text-secondary me-2 mb-0">Frequency:</label>
+                                <select id="autoBackupFrequency" class="form-select form-select-sm border-0 bg-light shadow-sm fw-bold" style="width: auto;">
+                                    <option value="daily" {{ ($settings['auto_backup_frequency'] ?? 'daily') == 'daily' ? 'selected' : '' }}>Daily (Midnight)</option>
+                                    <option value="every_2_hours_8_to_20" {{ ($settings['auto_backup_frequency'] ?? '') == 'every_2_hours_8_to_20' ? 'selected' : '' }}>Every 2 hours (8 AM - 8 PM)</option>
+                                    <option value="every_4_hours_8_to_20" {{ ($settings['auto_backup_frequency'] ?? '') == 'every_4_hours_8_to_20' ? 'selected' : '' }}>Every 4 hours (8 AM - 8 PM)</option>
+                                    <option value="hourly_8_to_20" {{ ($settings['auto_backup_frequency'] ?? '') == 'hourly_8_to_20' ? 'selected' : '' }}>Hourly (8 AM - 8 PM)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <p class="text-muted small mb-0 ms-5">
+                            If enabled, the system will automatically create a backup of your database based on the selected frequency. Backups older than 30 days are automatically deleted to save space. <br>
+                            <span class="text-info fw-bold"><i class="fa-solid fa-folder-open me-1"></i> Save Location:</span> <code>{{ storage_path('app\backups') }}</code>
+                        </p>
+                    </div>
+                    <div class="col-12 col-md-4 text-md-end">
+                        <button type="button" id="saveBackupBtn" class="btn btn-primary px-4 fw-bold shadow-sm">Save Backup Config</button>
+                    </div>
+                </div>
+
+                <hr class="my-4 border-light-subtle">
+                
+                <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-download me-2 text-info"></i> Download Specific Backups</h6>
+                <form action="{{ route('admin.settings.backups.download') }}" method="POST">
+                    @csrf
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-secondary">From Date</label>
+                            <input type="date" name="from_date" class="form-control border-0 bg-light shadow-sm fw-bold" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-secondary">To Date</label>
+                            <input type="date" name="to_date" class="form-control border-0 bg-light shadow-sm fw-bold" required>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-info text-white w-100 fw-bold shadow-sm">
+                                <i class="fa-solid fa-cloud-arrow-down me-2"></i> Download Backups
+                            </button>
+                        </div>
+                    </div>
+                    @if(session('error'))
+                        <div class="text-danger small fw-bold mt-2"><i class="fa-solid fa-triangle-exclamation me-1"></i> {{ session('error') }}</div>
+                    @endif
+                </form>
+            </div>
+        </div>
+    </div>
 </div>
 
 <style>
@@ -306,6 +377,39 @@ function previewLogo(input) {
         reader.readAsDataURL(input.files[0]);
     }
 }
+
+document.getElementById('saveBackupBtn').addEventListener('click', function() {
+    const isEnabled = document.getElementById('autoBackupSwitch').checked ? '1' : '0';
+    const backupFrequency = document.getElementById('autoBackupFrequency').value;
+    const btn = this;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+    fetch("{{ route('admin.settings.update') }}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({ 
+            auto_backup_enabled: isEnabled,
+            auto_backup_frequency: backupFrequency
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if(data.success) {
+            alert('Backup configuration saved successfully!');
+        }
+        btn.disabled = false;
+        btn.innerHTML = 'Save Backup Config';
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        btn.disabled = false;
+        btn.innerHTML = 'Save Backup Config';
+    });
+});
 </script>
 @endsection
 @endsection
